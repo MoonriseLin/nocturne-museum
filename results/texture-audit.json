@@ -1,0 +1,76 @@
+{
+  "base": {
+    "storage": [
+      {
+        "format": "0x8c43",
+        "levels": 10,
+        "width": 512,
+        "height": 512
+      },
+      {
+        "format": "0x8c43",
+        "levels": 10,
+        "width": 512,
+        "height": 512
+      },
+      {
+        "format": "0x8c43",
+        "levels": 10,
+        "width": 512,
+        "height": 512
+      }
+    ],
+    "assetBytes": [
+      {
+        "name": "orrery.png",
+        "bytes": 230685
+      },
+      {
+        "name": "porcelain.png",
+        "bytes": 174570
+      },
+      {
+        "name": "tidal.png",
+        "bytes": 223565
+      }
+    ],
+    "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4090/PCIe/SSE2, OpenGL 4.5.0)"
+  },
+  "full": {
+    "storage": [
+      {
+        "format": "0x8e8d",
+        "levels": 10,
+        "width": 512,
+        "height": 512
+      },
+      {
+        "format": "0x8e8d",
+        "levels": 10,
+        "width": 512,
+        "height": 512
+      },
+      {
+        "format": "0x8e8d",
+        "levels": 10,
+        "width": 512,
+        "height": 512
+      }
+    ],
+    "assetBytes": [
+      {
+        "name": "orrery.ktx2",
+        "bytes": 62686
+      },
+      {
+        "name": "porcelain.ktx2",
+        "bytes": 42692
+      },
+      {
+        "name": "tidal.ktx2",
+        "bytes": 61550
+      }
+    ],
+    "gpu": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4090/PCIe/SSE2, OpenGL 4.5.0)"
+  }
+}

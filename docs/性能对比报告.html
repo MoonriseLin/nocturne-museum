@@ -1,0 +1,241 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>器物馆 · 性能对比报告</title><style>@page{size:A4;margin:15mm 17mm}*{box-sizing:border-box}body{font:10pt/1.62 'Noto Sans CJK SC',sans-serif;color:#2c3028;margin:0}article{break-after:page}article:last-child{break-after:auto}h1,h2{font-family:'Noto Serif CJK SC',serif;color:#4a392f;line-height:1.35}h1{font-size:27pt}h2{font-size:18pt;border-bottom:1px solid #9d7c59;padding-bottom:6px}p,li{margin:6px 0}table{border-collapse:collapse;width:100%;font-size:9.3pt;margin:7px 0 12px}th,td{padding:4px 6px;border-bottom:1px solid #d9d2c4;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#eae5d9}img{width:100%;display:block}article:first-child img{max-height:110mm;object-fit:contain;object-position:left center}article:last-child img{width:81%;margin:auto}code{font-size:8.7pt}small{font-size:8pt;color:#82563e;letter-spacing:.12em} @media screen{body{max-width:800px;margin:20px auto}article{margin-bottom:42px}}</style><body><article><small>NOCTURNE COLLECTION　 /　 第 25 组　 /　 1</small><h1>器物馆《夜航藏室》性能对比报告</h1>
+<p>第 25 组 · 虚拟博物馆 · 桌面无头显实验 · 2026 年 11 月 24 日</p>
+<p><img alt="博物馆界面" src="../results/museum-desktop.jpg" /></p>
+<h2>研究问题与结果</h2>
+<p>在同一台电脑上，建筑实例化、距离 LOD、按需加载等处理，能否改善桌面浏览器中的参观体验？三厅采用黄铜拱架、瓷纹窗棂和起伏石肋。每厅七件，共 21 件独立造型。每轮触发两次切厅，并按固定频率抓取展品。基础版与全开版的平均帧率中位数分别为 <strong>59.96</strong> 与 <strong>60.00 FPS</strong>。在本机约 60 Hz 的调度节奏下，工作量指标更能揭示差异。</p>
+<ul>
+<li>全开后，绘制调用从 <strong>190.5</strong> 降至 <strong>14.8 次/帧</strong>，三角形数降低 <strong>72.4%</strong>。</li>
+<li>单独关闭实例化后，平均调用达到 <strong>88.0 次/帧</strong>。单独关闭 LOD 后，三角形达到 <strong>90,608 个/帧</strong>。两项优化分别减少了提交次数和远景几何量。</li>
+<li>Unity 工程复用同一份模型、纹理源图、相机路线和交互逻辑。当前样本覆盖桌面浏览器，Unity Player 与头显端均未实测，因此 Web 相对原生的百分比尚无可报告数值。</li>
+</ul></article><article><small>NOCTURNE COLLECTION　 /　 第 25 组　 /　 2</small><h2>同机对照与六项指标</h2>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>Web 基础版</th>
+<th>Web 全开版</th>
+<th>Unity 桌面版</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>平均 FPS</td>
+<td>59.96</td>
+<td>60.00</td>
+<td>待实测</td>
+</tr>
+<tr>
+<td>1% low（FPS）</td>
+<td>55.87</td>
+<td>59.52</td>
+<td>待实测</td>
+</tr>
+<tr>
+<td>0.1% low（FPS）</td>
+<td>39.92</td>
+<td>59.52</td>
+<td>待实测</td>
+</tr>
+<tr>
+<td>CPU 更新及提交（ms/帧）</td>
+<td>2.026</td>
+<td>1.026</td>
+<td>待实测</td>
+</tr>
+<tr>
+<td>GPU 查询（ms/帧）</td>
+<td>1.093</td>
+<td>0.779</td>
+<td>待实测</td>
+</tr>
+<tr>
+<td>首次可交互帧（ms）</td>
+<td>406.2</td>
+<td>387.7</td>
+<td>待实测</td>
+</tr>
+<tr>
+<td>切厅到首幅可交互帧（ms）</td>
+<td>46.6</td>
+<td>39.0</td>
+<td>待实测</td>
+</tr>
+<tr>
+<td>切厅到高模首帧（ms）</td>
+<td>46.6</td>
+<td>39.0</td>
+<td>待实测</td>
+</tr>
+<tr>
+<td>末帧主线程 JS 堆（MiB）</td>
+<td>26.91</td>
+<td>27.17</td>
+<td>待实测</td>
+</tr>
+<tr>
+<td>合成输入到提交（ms）</td>
+<td>2.157</td>
+<td>1.123</td>
+<td>待实测</td>
+</tr>
+</tbody>
+</table>
+<p><strong>场景与环境。</strong> Linux x86-64、Xeon Gold 6226R、RTX 4090、Edge 125.0.2535.51（无头 Chromium、ANGLE/OpenGL，已核对硬件渲染器）。渲染缓冲区 960 × 540，像素倍率 1，相同机位、材质源图、阴影配置和控制脚本。每项使用独立页面上下文，禁用 HTTP 缓存；静态资源来自本机环回服务。这些条件不包含公网等待或双目渲染开销。</p>
+<p><strong>重复设计。</strong> 每个条件 24 秒，3 次独立重复，共 33 次、47,512 个帧间隔。先按次汇总再取三次中位数。每次穿过 3 个展厅，触发 2 次切换。基础版 / 全开版的三次首屏时间依次为 601.3, 382.0, 406.2 / 556.9, 387.7, 376.3 ms，可见首次准备时间的波动。着色器与操作系统缓存可能跨上下文保留。</p>
+<p><strong>帧与输入时间。</strong> 平均 FPS 为 1000 除以平均帧间隔。1% 与 0.1% low 分别取最慢 1% 与 0.1% 帧间隔的均值，再倒数换算。CPU 是更新场景并调用渲染的主线程墙钟耗时，GPU 查询异步返回，二者可重叠。实时监测面板和独立观察台在正式路线采样期间均关闭。程序在路线中触发点击，从事件时间戳量到反馈帧的渲染调用返回，未覆盖鼠标硬件、显示扫描或用户所见延迟。</p>
+<p><strong>内存与画质。</strong> JS 堆在末帧读取，受 GC 时点影响。PNG 与 KTX2 在此机上的纹理存储估算分别为 sRGB RGBA8，1365.3 KiB/张 和 BC7 sRGB，341.4 KiB/张，按各 mip 的实际存储格式计算。进程总内存及整卡显存未纳入这个数值。三厅的固定视角截图与画质分数见末页。</p></article><article><small>NOCTURNE COLLECTION　 /　 第 25 组　 /　 3</small><h2>哪些优化改善了哪项指标</h2>
+<p>每行在全开版上只改变一项条件。「FPS 增益」为恢复此项优化后相对当前行的变化。不同开关可能相互影响，单项差值不能直接相加。表中 CPU、GPU 与切厅耗时均以毫秒为单位。</p>
+<table>
+<thead>
+<tr>
+<th>配置</th>
+<th>FPS</th>
+<th>FPS 增益</th>
+<th>CPU</th>
+<th>GPU</th>
+<th>调用/帧</th>
+<th>三角形/帧</th>
+<th>切厅</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全部开启</td>
+<td>60.00</td>
+<td>0.00%</td>
+<td>1.026</td>
+<td>0.779</td>
+<td>14.8</td>
+<td>50,404</td>
+<td>39.0</td>
+</tr>
+<tr>
+<td>关实例化</td>
+<td>60.00</td>
+<td>0.00%</td>
+<td>1.624</td>
+<td>0.751</td>
+<td>88.0</td>
+<td>47,131</td>
+<td>41.1</td>
+</tr>
+<tr>
+<td>关 LOD</td>
+<td>60.00</td>
+<td>0.00%</td>
+<td>1.028</td>
+<td>0.844</td>
+<td>14.8</td>
+<td>90,608</td>
+<td>40.0</td>
+</tr>
+<tr>
+<td>关剔除</td>
+<td>60.00</td>
+<td>0.00%</td>
+<td>1.097</td>
+<td>0.773</td>
+<td>18.4</td>
+<td>111,265</td>
+<td>40.2</td>
+</tr>
+<tr>
+<td>换 PNG</td>
+<td>60.00</td>
+<td>0.00%</td>
+<td>1.038</td>
+<td>0.783</td>
+<td>14.8</td>
+<td>50,404</td>
+<td>43.1</td>
+</tr>
+<tr>
+<td>关按需</td>
+<td>60.00</td>
+<td>0.00%</td>
+<td>1.043</td>
+<td>0.779</td>
+<td>14.8</td>
+<td>50,401</td>
+<td>40.1</td>
+</tr>
+<tr>
+<td>关预取</td>
+<td>59.96</td>
+<td>0.07%</td>
+<td>1.033</td>
+<td>0.779</td>
+<td>14.8</td>
+<td>50,267</td>
+<td>54.2</td>
+</tr>
+<tr>
+<td>主线程解码</td>
+<td>60.00</td>
+<td>0.00%</td>
+<td>1.031</td>
+<td>0.777</td>
+<td>14.8</td>
+<td>50,410</td>
+<td>38.3</td>
+</tr>
+<tr>
+<td>关对象池</td>
+<td>60.00</td>
+<td>0.00%</td>
+<td>1.081</td>
+<td>0.774</td>
+<td>14.8</td>
+<td>50,404</td>
+<td>40.4</td>
+</tr>
+<tr>
+<td>关向量复用</td>
+<td>60.00</td>
+<td>0.00%</td>
+<td>1.033</td>
+<td>0.772</td>
+<td>14.8</td>
+<td>50,408</td>
+<td>38.9</td>
+</tr>
+</tbody>
+</table>
+<p><strong>几何与提交。</strong> 保持其他优化开启时，实例化减少 83.2% 的绘制调用，LOD 减少 44.4% 的三角形。视锥剔除以可见包围体为单位，关闭后提交的三角形数变为 111,265 个/帧。评估建筑合批时应同时观察批次大小和剔除粒度。</p>
+<p><strong>资源加载。</strong> 三张 PNG 合计 614.1 KiB，KTX2 合计 163.0 KiB，纹理文件体积减少 73.5%。首次使用 KTX2 还需准备转码器与 Worker。全开 / 仅换回 PNG 的首次可交互时间分别为 387.7 / 299.1 ms。全开 / 关闭按需的首屏分别为 387.7 / 490.5 ms。关闭预取的切厅中位数为 54.2 ms。各项比较基于环回服务，加载收益与网络和缓存条件相关。</p>
+<p><strong>分配与解码。</strong> 特效间隔 500 ms，持续 420 ms，并发量较低；每次只复用一个帧内工作向量。当前三轮样本不足以把微小 FPS 差异归因为 GC 减少。Worker 只迁移量化网格的解码，纹理转码及 GPU 上传另有成本。</p>
+<p><strong>时间线。</strong> 另录基础版 5 秒压缩路线，DevTools 时间线在渲染主线程上记录 17 次 MinorGC、0 次 MajorGC，上述完整事件总时长 11.83 ms。5 秒跟踪独立于 24 秒正式采样。原文件为 <code>results/chromium-trace.json.gz</code>。</p></article><article><small>NOCTURNE COLLECTION　 /　 第 25 组　 /　 4</small><h2>提交开销、几何细节与帧时间</h2>
+<p><img alt="工作量和每轮帧耗时" src="../results/workload-trials.png" /></p>
+<p>左图以基础版为 100%，比较在同一路线上提交的工作量。关闭实例化会增加调用次数；关闭 LOD 时，相机仍会拿到远处副展品的高精度网格。右图每个点代表一轮 24 秒采样的均值，短横线是三轮中位数。</p>
+<p><strong>观测能力。</strong> 基础版与全开版各轮 CPU 更新与提交耗时分别为 1.970, 2.064, 2.026 / 1.026, 1.015, 1.056 ms。GPU 查询分别为 1.049, 1.126, 1.093 / 0.779, 0.789, 0.750 ms。CPU 时段包含 JavaScript 更新、渲染指令提交和少量计时开销。GC 跟踪只能支持事件级解释，三次重复无法区分很小的时间差与背景波动。</p>
+<p><strong>如何在展览中复查。</strong> 打开「性能实验」观察最近 120 帧的 CPU/GPU 曲线。在「优化开关」中只关闭实例化，重新载入后从相同机位观看拱架和窗棂。进入「画质对照」把分界线移过天球仪边缘和远景副展台；交互滑杆关联两张已采集截图。PNG 原图和每帧记录随作业包提供。</p>
+<p><strong>场景范围。</strong> 装配分解、标注、剖切和线框用于交互观察，不在这条固定性能路线内。单文件演示将资源嵌入 HTML；加载时间由 HTTP 多文件版测得。</p></article><article><small>NOCTURNE COLLECTION　 /　 第 25 组　 /　 5</small><h2>固定视角画质与原生复测</h2>
+<p><img alt="同视角三厅对照：左侧基础版，右侧全开版" src="../results/quality-pairs.jpg" /></p>
+<p>图中每行依次为星轨厅、青花厅、潮汐厅，左为基础版，右为全开版。对 960 × 540 的完整 RGB 像素阵列计算 MAE 与 PSNR。误差综合了 LOD、纹理转码与渲染差异；三个机位只能代表本实验的观察角度。</p>
+<table>
+<thead>
+<tr>
+<th>机位</th>
+<th>RGB 平均绝对误差（0–255）</th>
+<th>PSNR（dB）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>星轨厅</td>
+<td>0.388</td>
+<td>38.24</td>
+</tr>
+<tr>
+<td>青花厅</td>
+<td>0.403</td>
+<td>39.01</td>
+</tr>
+<tr>
+<td>潮汐厅</td>
+<td>0.092</td>
+<td>51.56</td>
+</tr>
+</tbody>
+</table>
+<p><strong>补齐 Unity 对照。</strong> 在同一台电脑导出 Unity 桌面 Player，以 960 × 540 窗口运行；每次冷启动后用 F9 采样，共三轮。切回默认机位按 F8 取图。用 <code>scripts/compare_native.py</code> 汇总原生 JSON 和本报告 Web 数据；引擎 CPU 帧与浏览器提交耗时、Mono 堆与 JS 堆分别列出各自口径。头显与显示端到端延迟超出此次桌面实验的测量范围。</p></article></body></html>

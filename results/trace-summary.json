@@ -1,0 +1,7 @@
+{
+  "renderer_main_threads": 1,
+  "MinorGC": 17,
+  "MajorGC": 0,
+  "gc_duration_ms": 11.826,
+  "long_RunTask": 0
+}

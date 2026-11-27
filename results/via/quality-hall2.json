@@ -1,0 +1,13 @@
+{
+  "hall": 2,
+  "files": [
+    "quality-hall2-control.png",
+    "quality-hall2-via.png"
+  ],
+  "width": 960,
+  "height": 540,
+  "differentPixels": 0,
+  "mae": 0,
+  "mse": 0,
+  "psnrDb": "Infinity"
+}

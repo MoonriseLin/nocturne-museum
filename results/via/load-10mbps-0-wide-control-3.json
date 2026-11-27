@@ -1,0 +1,455 @@
+{
+  "test": {
+    "net": "10mbps",
+    "hall": 0,
+    "view": "wide"
+  },
+  "condition": "control",
+  "rep": 3,
+  "hallMetrics": {
+    "hall": 0,
+    "roomKey": "orrery",
+    "trigger_ms": 1121.6000000238419,
+    "camera": {
+      "position": [
+        0,
+        2.6,
+        8.4
+      ],
+      "yaw": 0,
+      "pitch": -0.12,
+      "fov": 68,
+      "aspect": 1.7777777777777777
+    },
+    "ranking": [
+      {
+        "variant": 0,
+        "id": "A-01",
+        "model": "orrery",
+        "inView": true,
+        "angleDeg": 3.679603013603465,
+        "dist": 8.419984880195994,
+        "loBytes": 114244,
+        "hiBytes": 586212,
+        "rank": 1
+      },
+      {
+        "variant": 1,
+        "id": "A-02",
+        "model": "orrery1",
+        "inView": true,
+        "angleDeg": 18.5531309766463,
+        "dist": 14.823947306361045,
+        "loBytes": 55656,
+        "hiBytes": 403824,
+        "rank": 2
+      },
+      {
+        "variant": 2,
+        "id": "A-03",
+        "model": "orrery2",
+        "inView": true,
+        "angleDeg": 18.660068159673248,
+        "dist": 14.835490105404107,
+        "loBytes": 14672,
+        "hiBytes": 103216,
+        "rank": 3
+      },
+      {
+        "variant": 3,
+        "id": "A-04",
+        "model": "orrery3",
+        "inView": true,
+        "angleDeg": 29.615987634451105,
+        "dist": 11.129961214973427,
+        "loBytes": 61960,
+        "hiBytes": 586288,
+        "rank": 4
+      },
+      {
+        "variant": 4,
+        "id": "A-05",
+        "model": "orrery4",
+        "inView": true,
+        "angleDeg": 29.6290695133248,
+        "dist": 11.12498711765056,
+        "loBytes": 82660,
+        "hiBytes": 706924,
+        "rank": 5
+      },
+      {
+        "variant": 6,
+        "id": "A-07",
+        "model": "orrery6",
+        "inView": true,
+        "angleDeg": 49.352932249891644,
+        "dist": 7.25009355920466,
+        "loBytes": 44448,
+        "hiBytes": 351968,
+        "rank": 6
+      },
+      {
+        "variant": 5,
+        "id": "A-06",
+        "model": "orrery5",
+        "inView": true,
+        "angleDeg": 49.50079823930705,
+        "dist": 7.321733993458374,
+        "loBytes": 49448,
+        "hiBytes": 448408,
+        "rank": 7
+      }
+    ],
+    "inViewVariants": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6,
+      5
+    ],
+    "outViewVariants": [],
+    "muralInView": true,
+    "inViewCount": 7,
+    "totalCount": 7,
+    "inViewLoBytes": 423088,
+    "totalLoBytes": 423088,
+    "inViewHiBytes": 3186840,
+    "totalHiBytes": 3186840,
+    "exhibits": {
+      "0": {
+        "inView": true,
+        "loFetchStart_ms": 1122.300000011921,
+        "loDecoded_ms": 1658.3999999761581,
+        "loRendered_ms": 2551.300000011921,
+        "hiFetchStart_ms": 2495.699999988079,
+        "hiDecoded_ms": 5092.100000023842,
+        "hiRendered_ms": 5204.600000023842
+      },
+      "1": {
+        "inView": true,
+        "loFetchStart_ms": 1122.5,
+        "loDecoded_ms": 1410.5,
+        "loRendered_ms": 2551.300000011921,
+        "hiFetchStart_ms": 2495.899999976158,
+        "hiDecoded_ms": 4498.699999988079,
+        "hiRendered_ms": 5204.600000023842
+      },
+      "2": {
+        "inView": true,
+        "loFetchStart_ms": 1122.5,
+        "loDecoded_ms": 1317.800000011921,
+        "loRendered_ms": 2551.300000011921,
+        "hiFetchStart_ms": 2495.899999976158,
+        "hiDecoded_ms": 3063.5,
+        "hiRendered_ms": 5204.600000023842
+      },
+      "3": {
+        "inView": true,
+        "loFetchStart_ms": 1122.6000000238419,
+        "loDecoded_ms": 1614.800000011921,
+        "loRendered_ms": 2551.300000011921,
+        "hiFetchStart_ms": 2495.899999976158,
+        "hiDecoded_ms": 5093.199999988079,
+        "hiRendered_ms": 5204.600000023842
+      },
+      "4": {
+        "inView": true,
+        "loFetchStart_ms": 1122.6000000238419,
+        "loDecoded_ms": 1698,
+        "loRendered_ms": 2551.300000011921,
+        "hiFetchStart_ms": 2495.899999976158,
+        "hiDecoded_ms": 5188.800000011921,
+        "hiRendered_ms": 5204.600000023842
+      },
+      "5": {
+        "inView": true,
+        "loFetchStart_ms": 1122.6000000238419,
+        "loDecoded_ms": 1636.199999988079,
+        "loRendered_ms": 2551.300000011921,
+        "hiFetchStart_ms": 2496,
+        "hiDecoded_ms": 4694.699999988079,
+        "hiRendered_ms": 5204.600000023842
+      },
+      "6": {
+        "inView": true,
+        "loFetchStart_ms": 1122.699999988079,
+        "loDecoded_ms": 1665.300000011921,
+        "loRendered_ms": 2551.300000011921,
+        "hiFetchStart_ms": 2496,
+        "hiDecoded_ms": 4766.199999988079,
+        "hiRendered_ms": 5204.600000023842
+      }
+    },
+    "first_frame_ms": 1429.699999988079,
+    "first_inview_lo_ms": 1429.699999988079,
+    "inview_lo_complete_ms": 1429.699999988079,
+    "inview_hi_complete_ms": 4083,
+    "hall_lo_complete_ms": 1429.699999988079,
+    "hall_complete_ms": 4083,
+    "abs_inview_lo_complete_ms": 2551.300000011921,
+    "abs_inview_hi_complete_ms": 5204.600000023842,
+    "abs_hall_complete_ms": 5204.600000023842
+  },
+  "errors": [],
+  "textureEvents": [],
+  "environment": {
+    "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+    "timer": true,
+    "webgl2": true
+  },
+  "flags": {
+    "instances": true,
+    "lod": true,
+    "cull": true,
+    "ktx": true,
+    "lazy": true,
+    "prefetch": true,
+    "worker": true,
+    "pool": true,
+    "reuse": true,
+    "via": false
+  },
+  "origin": 1795773779276,
+  "width": 960,
+  "height": 540,
+  "requests": [
+    {
+      "pathname": "/",
+      "timestamp": 415237.163253,
+      "wallTime": 1795773779.276291
+    },
+    {
+      "pathname": "/style.css",
+      "timestamp": 415237.23572,
+      "wallTime": 1795773779.34877
+    },
+    {
+      "pathname": "/src/main.js",
+      "timestamp": 415237.237652,
+      "wallTime": 1795773779.350689
+    },
+    {
+      "pathname": "/vendor/three.js",
+      "timestamp": 415237.352327,
+      "wallTime": 1795773779.465369
+    },
+    {
+      "pathname": "/src/gallery.js",
+      "timestamp": 415237.35238,
+      "wallTime": 1795773779.46541
+    },
+    {
+      "pathname": "/src/light.js",
+      "timestamp": 415237.352411,
+      "wallTime": 1795773779.465441
+    },
+    {
+      "pathname": "/src/metrics.js",
+      "timestamp": 415237.352432,
+      "wallTime": 1795773779.465461
+    },
+    {
+      "pathname": "/src/via.js",
+      "timestamp": 415237.352453,
+      "wallTime": 1795773779.465485
+    },
+    {
+      "pathname": "/vendor/loaders/KTX2Loader.js",
+      "timestamp": 415237.446886,
+      "wallTime": 1795773779.559931
+    },
+    {
+      "pathname": "/src/mesh.js",
+      "timestamp": 415237.446963,
+      "wallTime": 1795773779.559999
+    },
+    {
+      "pathname": "/vendor/utils/WorkerPool.js",
+      "timestamp": 415237.55659,
+      "wallTime": 1795773779.669672
+    },
+    {
+      "pathname": "/vendor/libs/ktx-parse.module.js",
+      "timestamp": 415237.556764,
+      "wallTime": 1795773779.669823
+    },
+    {
+      "pathname": "/vendor/libs/zstddec.module.js",
+      "timestamp": 415237.556879,
+      "wallTime": 1795773779.669938
+    },
+    {
+      "pathname": "/vendor/math/ColorSpaces.js",
+      "timestamp": 415237.557005,
+      "wallTime": 1795773779.670047
+    },
+    {
+      "pathname": "/assets/via-bounds.json",
+      "timestamp": 415238.090296,
+      "wallTime": 1795773780.203387
+    },
+    {
+      "pathname": "/assets/museum.json",
+      "timestamp": 415238.090489,
+      "wallTime": 1795773780.203539
+    },
+    {
+      "pathname": "/src/worker.js",
+      "timestamp": 415238.281383,
+      "wallTime": 1795773780.394429
+    },
+    {
+      "pathname": "/assets/basalt.jpg",
+      "timestamp": 415238.285117,
+      "wallTime": 1795773780.398162
+    },
+    {
+      "pathname": "/assets/orrery-thumb.jpg",
+      "timestamp": 415238.285181,
+      "wallTime": 1795773780.39821
+    },
+    {
+      "pathname": "/assets/porcelain-thumb.jpg",
+      "timestamp": 415238.285209,
+      "wallTime": 1795773780.398239
+    },
+    {
+      "pathname": "/assets/tidal-thumb.jpg",
+      "timestamp": 415238.285234,
+      "wallTime": 1795773780.398261
+    },
+    {
+      "pathname": "/assets/orrery_lo.bin",
+      "timestamp": 415238.285479,
+      "wallTime": 1795773780.398522
+    },
+    {
+      "pathname": "/assets/orrery1_lo.bin",
+      "timestamp": 415238.285531,
+      "wallTime": 1795773780.398565
+    },
+    {
+      "pathname": "/assets/orrery2_lo.bin",
+      "timestamp": 415238.285567,
+      "wallTime": 1795773780.3986
+    },
+    {
+      "pathname": "/assets/orrery3_lo.bin",
+      "timestamp": 415238.285599,
+      "wallTime": 1795773780.398633
+    },
+    {
+      "pathname": "/assets/orrery4_lo.bin",
+      "timestamp": 415238.285631,
+      "wallTime": 1795773780.398665
+    },
+    {
+      "pathname": "/assets/orrery5_lo.bin",
+      "timestamp": 415238.285667,
+      "wallTime": 1795773780.398699
+    },
+    {
+      "pathname": "/assets/orrery6_lo.bin",
+      "timestamp": 415238.285698,
+      "wallTime": 1795773780.39873
+    },
+    {
+      "pathname": "/assets/orrery.ktx2",
+      "timestamp": 415238.286041,
+      "wallTime": 1795773780.399099
+    },
+    {
+      "pathname": "/assets/orrery-plate.jpg",
+      "timestamp": 415238.286141,
+      "wallTime": 1795773780.399169
+    },
+    {
+      "pathname": "/vendor/libs/basis/basis_transcoder.js",
+      "timestamp": 415238.985012,
+      "wallTime": 1795773781.098129
+    },
+    {
+      "pathname": "/vendor/libs/basis/basis_transcoder.wasm",
+      "timestamp": 415238.985284,
+      "wallTime": 1795773781.098358
+    },
+    {
+      "pathname": "http://127.0.0.1:8025/b71da3fe-2c7a-4ce0-976c-1c7336af34ab",
+      "timestamp": 415239.593809,
+      "wallTime": 1795773781.706873
+    },
+    {
+      "pathname": "/assets/orrery_hi.bin",
+      "timestamp": 415239.658767,
+      "wallTime": 1795773781.771826
+    },
+    {
+      "pathname": "/assets/orrery1_hi.bin",
+      "timestamp": 415239.65886,
+      "wallTime": 1795773781.77189
+    },
+    {
+      "pathname": "/assets/orrery2_hi.bin",
+      "timestamp": 415239.658895,
+      "wallTime": 1795773781.771923
+    },
+    {
+      "pathname": "/assets/orrery3_hi.bin",
+      "timestamp": 415239.658928,
+      "wallTime": 1795773781.771961
+    },
+    {
+      "pathname": "/assets/orrery4_hi.bin",
+      "timestamp": 415239.658963,
+      "wallTime": 1795773781.771989
+    },
+    {
+      "pathname": "/assets/orrery5_hi.bin",
+      "timestamp": 415239.658993,
+      "wallTime": 1795773781.772019
+    },
+    {
+      "pathname": "/assets/orrery6_hi.bin",
+      "timestamp": 415239.659025,
+      "wallTime": 1795773781.77205
+    },
+    {
+      "pathname": "/assets/orrery-object.jpg",
+      "timestamp": 415239.659549,
+      "wallTime": 1795773781.772574
+    },
+    {
+      "pathname": "/assets/orrery1-object.jpg",
+      "timestamp": 415239.659576,
+      "wallTime": 1795773781.772599
+    },
+    {
+      "pathname": "/assets/orrery2-object.jpg",
+      "timestamp": 415239.6596,
+      "wallTime": 1795773781.772625
+    },
+    {
+      "pathname": "/assets/orrery3-object.jpg",
+      "timestamp": 415239.659622,
+      "wallTime": 1795773781.772645
+    },
+    {
+      "pathname": "/assets/orrery4-object.jpg",
+      "timestamp": 415239.659638,
+      "wallTime": 1795773781.772661
+    },
+    {
+      "pathname": "/assets/orrery5-object.jpg",
+      "timestamp": 415239.659656,
+      "wallTime": 1795773781.772678
+    },
+    {
+      "pathname": "/assets/orrery6-object.jpg",
+      "timestamp": 415239.659674,
+      "wallTime": 1795773781.772696
+    }
+  ]
+}

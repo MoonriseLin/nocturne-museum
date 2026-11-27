@@ -2,20 +2,33 @@ import * as T from 'three';
 import {KTX2Loader} from '../vendor/loaders/KTX2Loader.js';
 import {decode} from './mesh.js';
 import {objectMaterial} from './light.js';
+import {PriorityQueue} from './via.js';
 
 export class GalleryStore {
   constructor(renderer, manifest, cfg) {
     this.renderer=renderer;this.data=manifest;this.cfg=cfg;this.cache=new Map();this.serial=0;this.jobs=new Map();
     this.materials=new Map();
-    this.stoneTexture=new T.TextureLoader().loadAsync('./assets/basalt.jpg').then(tex=>{
-      tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(3,3);this.stone=tex;
-    });this.box=new T.BoxGeometry();this.cylinder=new T.CylinderGeometry(.5,.5,1,80);this.events=[];
+    this.box=new T.BoxGeometry();this.cylinder=new T.CylinderGeometry(.5,.5,1,80);this.events=[];
+    if(!cfg.via)this.loadStone();
     this.ktx=new KTX2Loader().setTranscoderPath('./vendor/libs/basis/').setWorkerLimit(1).detectSupport(renderer);
     if(cfg.worker){
       this.worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
       this.worker.onmessage=({data})=>{const job=this.jobs.get(data.id);this.jobs.delete(data.id);if(data.error)job.reject(Error(data.error));else job.resolve(data.mesh);};
       this.worker.onerror=e=>{this.jobs.forEach(job=>job.reject(Error(e.message)));this.jobs.clear();};
     }
+  }
+  loadStone(){
+    this.stoneTexture??=new T.TextureLoader().loadAsync('./assets/basalt.jpg').then(tex=>{
+      tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(3,3);
+      this.stone=tex;
+      for(const key of ['floor','plinth','trim']){
+        const mat=this.materials.get(key);
+        if(mat){mat.map=tex;mat.bumpMap=tex;mat.needsUpdate=true;}
+      }
+    }).catch(error=>{this.stoneTexture=null;throw error;});
+    // Control starts the shared texture before any room is requested.
+    this.stoneTexture.catch(()=>{});
+    return this.stoneTexture;
   }
   async geometry(key,level){
     const response=await fetch('./assets/'+key+'_'+level+'.bin');if(!response.ok)throw Error(response.statusText);
@@ -63,35 +76,101 @@ export class GalleryStore {
       }
     }
   }
-  load(i) {
+  load(i, ranking) {
     if(!this.cache.has(i)){
-      const task=this.create(i).catch(e=>{this.cache.delete(i);throw e;});
+      const task=Promise.resolve().then(()=>this.create(i,ranking)).then(gallery=>{
+        gallery.complete.catch(()=>{if(this.cache.get(i)===task)this.cache.delete(i);});
+        return gallery;
+      }).catch(error=>{if(this.cache.get(i)===task)this.cache.delete(i);throw error;});
       this.cache.set(i,task);
-    }return this.cache.get(i);
+    }
+    return this.cache.get(i);
   }
-  async create(i){
-    const room=this.data.rooms[i], group=new T.Group();
-    const keys=room.exhibits.map(e=>e.model);
-    const [lowModels,tex,plate]=await Promise.all([Promise.all(keys.map(key=>this.geometry(key,'lo'))),this.texture(room.key),new T.TextureLoader().loadAsync('./assets/'+room.key+'-plate.jpg')]);
-    plate.colorSpace=T.SRGBColorSpace;
-    const mural=new T.Mesh(new T.PlaneGeometry(15.4,7.7),new T.MeshBasicMaterial({map:plate,color:0xe4e6db}));
+  exhibit(group, i, e, geometry, tex){
+    const mat=objectMaterial(i,tex);mat.color.set(e.tint);
+    const holder=new T.Group(),lod=new T.LOD(),lo=new T.Mesh(geometry,mat);
+    lo.castShadow=true;lo.receiveShadow=true;lo.frustumCulled=this.cfg.cull;
+    lod.addLevel(lo,0);holder.add(lod);
+    holder.position.set(e.x,e.y,e.z);holder.rotation.y=e.rot;holder.scale.setScalar(e.s);group.add(holder);
+    return {holder,lod,lo,base:e,loReady:false,hiReady:false};
+  }
+  mural(group, plate){
+    const mural=new T.Mesh(new T.PlaneGeometry(15.4,7.7),new T.MeshBasicMaterial({
+      map:plate,color:plate?0xe4e6db:0x253438
+    }));
     mural.position.set(0,3.72,-8.84);group.add(mural);
-    await this.stoneTexture;this.architecture(group,i);
+    return mural.material;
+  }
+  async plate(room){
+    const plate=await new T.TextureLoader().loadAsync('./assets/'+room.key+'-plate.jpg');
+    plate.colorSpace=T.SRGBColorSpace;
+    return plate;
+  }
+  async model(e, level, assetTimes){
+    const times=assetTimes[e.variant];
+    times[level+'FetchStart_ms']=performance.now();
+    const model=await this.geometry(e.model,level);
+    times[level+'Decoded_ms']=performance.now();
+    return model;
+  }
+  upgrade(e, hi){
+    const lo=e.lo.geometry;
+    e.lo.geometry=hi;
+    if(this.cfg.lod){
+      const far=e.lo.clone();far.geometry=lo;e.lod.addLevel(far,8,.08);
+    }
+    e.hiReady=true;
+  }
+  async create(i, ranking){
+    const room=this.data.rooms[i],group=new T.Group();
+    const assetTimes=Array.from({length:room.exhibits.length},()=>({}));
+    if(this.cfg.via)return this.stream(i,room,group,assetTimes,ranking);
+
+    const models=level=>Promise.all(room.exhibits.map(e=>this.model(e,level,assetTimes)));
+    const [lowModels,tex,plate]=await Promise.all([models('lo'),this.texture(room.key),this.plate(room)]);
+    this.mural(group,plate);
+    await this.loadStone();this.architecture(group,i);
     const exhibits=room.exhibits.map(e=>{
-      const mat=objectMaterial(i,tex);mat.color.set(e.tint);
-      const holder=new T.Group(),lod=new T.LOD(),m=new T.Mesh(lowModels[e.variant],mat);
-      m.castShadow=true;m.receiveShadow=true;m.frustumCulled=this.cfg.cull;
-      lod.addLevel(m,0);holder.add(lod);holder.position.set(e.x,e.y,e.z);holder.rotation.y=e.rot;holder.scale.setScalar(e.s);group.add(holder);
-      return {holder,lod,lo:m,base:e};
+      const exhibit=this.exhibit(group,i,e,lowModels[e.variant],tex);
+      exhibit.loReady=true;
+      return exhibit;
     });
-    const complete=Promise.all(keys.map(key=>this.geometry(key,'hi'))).then(models=>{
-      for(const e of exhibits){
-        const hi=models[e.base.variant];
-        if(!this.cfg.lod){e.lo.geometry=hi;continue;}
-        // Keep the original close level, append the reduced mesh as the far level.
-        const far=e.lo.clone();e.lo.geometry=hi;e.lod.addLevel(far,8,.08);
-      }
+    const gallery={group,exhibits,lowModels,assetTimes,assetsReady:false};
+    gallery.complete=models('hi').then(models=>{
+      exhibits.forEach(e=>this.upgrade(e,models[e.base.variant]));
+      gallery.assetsReady=true;
     });
-    complete.catch(()=>{});return {group,exhibits,complete,lowModels};
+    return gallery;
+  }
+  stream(i, room, group, assetTimes, ranking){
+    const mural=this.mural(group,null), placeholder=new T.BufferGeometry();
+    this.architecture(group,i);
+    const exhibits=Array(room.exhibits.length),lowModels=Array(exhibits.length);
+    for(const e of room.exhibits){
+      const exhibit=this.exhibit(group,i,e,placeholder,null);
+      exhibit.lo.visible=false;exhibit.lod.autoUpdate=false;
+      exhibits[e.variant]=exhibit;
+    }
+    const gallery={group,exhibits,lowModels,assetTimes,assetsReady:false};
+    const queue=new PriorityQueue(3);
+    queue.add(0,async()=>{
+      const tex=await this.texture(room.key);
+      for(const e of exhibits){e.lo.material.map=tex;e.lo.material.needsUpdate=true;}
+    });
+    for(const {variant,inView} of ranking.ordered){
+      const e=exhibits[variant];
+      queue.add(inView?1:3,async()=>{
+        const lo=await this.model(e.base,'lo',assetTimes);
+        lowModels[variant]=lo;e.lo.geometry=lo;e.lo.visible=true;
+        e.lod.autoUpdate=true;e.loReady=true;
+      });
+      queue.add(inView?2:4,async()=>this.upgrade(e,await this.model(e.base,'hi',assetTimes)));
+    }
+    queue.add(3,async()=>{
+      mural.map=await this.plate(room);mural.color.setHex(0xe4e6db);mural.needsUpdate=true;
+    });
+    queue.add(3,()=>this.loadStone());
+    gallery.complete=queue.run().then(()=>{gallery.assetsReady=true;});
+    return gallery;
   }
 }

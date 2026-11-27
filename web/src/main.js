@@ -2,34 +2,66 @@ import * as T from 'three';
 import {GalleryStore} from './gallery.js';
 import {lighting,studioEnvironment} from './light.js';
 import {settings,GpuTimer,route,summarize} from './metrics.js';
+import {createVisit,rankExhibits,submitVisit} from './via.js';
 const $=id=>document.getElementById(id), cfg=settings(), query=new URLSearchParams(location.search);
 const app=window.museum={cfg,errors:[],switches:[],ready:false,last:null};
+const views={
+  default:{rig:[1.75,0,4.72],height:2.15,yaw:.354,pitch:-.055,fov:42},
+  narrow:{rig:[2.8,0,5.2],height:2.15,yaw:-1.17,pitch:-.28,fov:42},
+  wide:{rig:[0,0,8.4],height:2.6,yaw:0,pitch:-.12,fov:68}
+};
+function entranceView(){
+  const requested=query.get('view');
+  if(Object.hasOwn(views,requested))return {name:requested,...views[requested]};
+  // Custom eye position in metres, yaw/pitch in radians, vertical FOV in degrees.
+  if(requested==='custom'){
+    const spec=(query.get('camera')??'').split(',');
+    if(spec.length===6&&spec.every(value=>value.trim()!==''&&Number.isFinite(Number(value)))){
+      const [x,height,z,yaw,pitch,fov]=spec.map(Number);
+      if(height>0&&Math.abs(pitch)<=Math.PI/2&&fov>0&&fov<180)
+        return {name:'custom',rig:[x,0,z],height,yaw,pitch,fov};
+    }
+  }
+  return {name:'default',...views.default};
+}
+const entrance=entranceView(),viewName=entrance.name,hallParam=query.get('hall');
+const initialHall=/^[012]$/.test(hallParam)?Number(hallParam):0;
+app.via={enabled:cfg.via,viewPreset:viewName,halls:{},visits:[]};
 let noticeTimer;
 function notice(text,ms=1500){clearTimeout(noticeTimer);$('message').textContent=text;if(ms)noticeTimer=setTimeout(()=>$('message').textContent='',ms);}
 function fail(err){console.error(err);app.errors.push(String(err));notice('加载失败 · '+err.message,0);}
 async function start(){
-  const response=await fetch('./assets/museum.json');if(!response.ok)throw Error('无法读取展厅目录');
-  const data=await response.json(),canvas=$('view');
+  const boundsURL='./assets/via-bounds.json';
+  const readBounds=fetch(window.museumFile?.(boundsURL)??boundsURL).then(response=>{
+    if(!response.ok)throw Error('无法读取 VIA 包围盒');
+    return response.json();
+  });
+  const readManifest=fetch('./assets/museum.json').then(response=>{
+    if(!response.ok)throw Error('无法读取展厅目录');
+    return response.json();
+  });
+  const [data,bounds]=await Promise.all([readManifest,readBounds]),canvas=$('view');
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(query.has('bench')?1:Math.min(devicePixelRatio,1.6));
   renderer.xr.enabled=true;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;
   const scene=new T.Scene(),rig=new T.Group(),cam=new T.PerspectiveCamera(42,1,.04,80);
   rig.add(cam);scene.add(rig);lighting(scene,renderer);const store=new GalleryStore(renderer,data,cfg);
   const gl=renderer.getContext(), gpu=new GpuTimer(gl), debug=gl.getExtension('WEBGL_debug_renderer_info');
-  app.environment={ua:navigator.userAgent,gpu:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):null,timer:!!gpu.ext};
+  app.environment={ua:navigator.userAgent,gpu:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):null,timer:!!gpu.ext,webgl2:gl instanceof WebGL2RenderingContext};
+  app.textureEvents=store.events;
   let yaw=0,pitch=0,hall=-1,destination=-1,loaded=null,ticket=0,held=null,selected=0,spoken=false;
   let prev=0,fpsTime=0,fpsFrames=0,run=null,finishing=false,lastPulse=-1,pendingInputs=[];
   const keys=new Set(),v=new T.Vector3(),ray=new T.Raycaster(),pointer=new T.Vector2(),forward=new T.Vector3();
   let acoustics=null;
   const events=app.switches;
-  let pendingPresent=null;
+  let pendingPresent=null, pendingVisit=null;
   const stage=canvas.parentElement;
   $('sheet').onclick=()=>{if(window.museumFile)$('sheet').href=window.museumFile('./assets/collection.jpg');};
   let quiet=false,guideTour=null,studioModule=null;
   function size(){
     if(renderer.xr.isPresenting)return;const w=canvas.clientWidth,h=canvas.clientHeight;
     renderer.setSize(w,h,false);cam.clearViewOffset();cam.aspect=w/h;
-    cam.fov=innerWidth<=620&&!query.has('bench')&&!quiet?59:42;
+    cam.fov=innerWidth<=620&&!query.has('bench')&&!quiet&&viewName==='default'?59:entrance.fov;
     if(!query.has('bench')&&!quiet){
       const mobile=window.innerWidth<=620;
       cam.setViewOffset(w,h,mobile?0:-w*.14,mobile?h*.16:0,w,h);
@@ -41,8 +73,30 @@ async function start(){
   $('labeltoggle').onclick=()=>showLabel(quiet);
   if(query.has('bench')){stage.style.width='960px';stage.style.height='540px';}
   new ResizeObserver(size).observe(canvas);size();
-  function view(){rig.position.set(1.75,0,4.72);cam.position.set(0,2.15,0);yaw=.354;pitch=-.055;cam.rotation.order='YXZ';cam.rotation.set(pitch,yaw,0);}
+  function view(){
+    rig.position.fromArray(entrance.rig);cam.position.set(0,entrance.height,0);
+    yaw=entrance.yaw;pitch=entrance.pitch;cam.rotation.set(pitch,yaw,0,'YXZ');
+    cam.updateWorldMatrix(true,false);
+  }
   view();
+  const rankCamera=new T.PerspectiveCamera();
+  function classifyEntrance(i, reset){
+    // Use the intended entrance pose without moving the displayed room while it is loading.
+    rankCamera.copy(cam,false);
+    if(reset){
+      rankCamera.position.fromArray(entrance.rig);rankCamera.position.y+=entrance.height;
+      rankCamera.rotation.set(entrance.pitch,entrance.yaw,0,'YXZ');
+    }else{
+      cam.getWorldPosition(rankCamera.position);cam.getWorldQuaternion(rankCamera.quaternion);
+    }
+    const room=data.rooms[i];
+    return {ranking:rankExhibits(room,rankCamera,bounds.rooms[room.key]),
+      camera:{position:rankCamera.position.toArray(),yaw:rankCamera.rotation.y,pitch:rankCamera.rotation.x,
+        fov:rankCamera.fov,aspect:rankCamera.aspect}};
+  }
+  function loadRoom(i){
+    return store.load(i,cfg.via?classifyEntrance(i,true).ranking:null);
+  }
   const cards=data.rooms.map((r,i)=>{
     const b=document.createElement('button');b.className='room';b.innerHTML='<img alt=""><div><small class="room-tag">GALLERY 0'+(i+1)+'</small><strong>'+r.name+'</strong><span class="subtitle">'+r.en+'</span></div><span class="arrow">↗</span>';
     const thumb='./assets/'+r.key+'-thumb.jpg';b.querySelector('img').src=window.museumFile?.(thumb)??thumb;
@@ -128,8 +182,9 @@ async function start(){
   function togglePick(index=0,anchor=cam){
     if(!loaded)return;
     if(held){effect(held.e.holder.getWorldPosition(v));release();return;}
+    const e=loaded.exhibits[index];if(!e.loReady)return;
     if(index!==selected){stopVoice();select(index);if(!renderer.xr.isPresenting&&!walking())showLabel(true);}
-    const e=loaded.exhibits[index];held={e,parent:e.holder.parent,manual:false};effect(e.holder.position);
+    held={e,parent:e.holder.parent,manual:false};effect(e.holder.position);
     anchor.add(e.holder);e.holder.position.set(0,anchor===cam?-.48:-.16,anchor===cam?-1.45:-.43);
     e.holder.scale.setScalar(anchor===cam?.52:.19);e.holder.rotation.set(0,e.base.rot,0);
     $('inspect').innerHTML='放回展品 <span>↙</span>';
@@ -138,14 +193,23 @@ async function start(){
     if(i<0||i>=cards.length)return;
     if(loaded&&i===hall&&destination===i){if(reset){release();if(selected!==0){stopVoice();select(0);}view();}return loaded;}
     const stamp=performance.now(),id=++ticket;destination=i;
-    const next=await store.load(i);if(id!==ticket)return;
-    release();stopVoice();if(loaded)scene.remove(loaded.group);loaded=next;hall=i;selected=0;scene.add(next.group);if(reset)view();info();acoustics?.enter(i);
+    const {ranking,camera}=classifyEntrance(i,reset);
+    let next;
+    try{next=await store.load(i,ranking);}catch(error){if(id===ticket)destination=hall;throw error;}
+    if(id!==ticket)return;
+    release();stopVoice();if(loaded)scene.remove(loaded.group);loaded=next;hall=i;selected=0;app.ready=false;
+    scene.add(next.group);if(reset)view();info();acoustics?.enter(i);
     const record={hall:i,request:stamp,interactive_ms:null,detail_ms:null};events.push(record);pendingPresent=record;
-    next.complete.then(()=>{if(id===ticket)record.detailReady=true;}).catch(fail);
+    pendingVisit=createVisit(i,data.rooms[i].key,ranking,stamp,camera);
+    app.via.halls[i]=pendingVisit;app.via.visits.push(pendingVisit);
+    next.complete.catch(error=>{if(id===ticket){destination=-1;fail(error);}});
     $('message').textContent='';return next;
   }
-  function transition(i){if(i>=0&&i<cards.length&&destination!==i)change(i).catch(fail);}
-  function prefetch(i){if(cfg.lazy&&cfg.prefetch&&i>=0&&i<3&&!store.cache.has(i))store.load(i).then(r=>r.complete).catch(fail);}
+  function transition(i,reset=true){if(i>=0&&i<cards.length&&destination!==i)change(i,reset).catch(fail);}
+  function prefetch(i){
+    if(cfg.lazy&&cfg.prefetch&&i>=0&&i<3&&!store.cache.has(i)&&(!cfg.via||loaded.assetsReady))
+      loadRoom(i).then(r=>r.complete).catch(fail);
+  }
   function move(dx,dz){rig.position.x=T.MathUtils.clamp(rig.position.x+dx,-7.25,7.25);rig.position.z=T.MathUtils.clamp(rig.position.z+dz,-8.6,8.6);
     // Project onto the edge of a plinth when a walking step reaches its footprint.
     for(const e of loaded.exhibits){const radius=e===loaded.exhibits[0]?1.72:.66;
@@ -176,7 +240,7 @@ async function start(){
   $('inspect').onclick=e=>{pendingInputs.push(e.timeStamp);togglePick(selected);};
   $('sound').onclick=async()=>{try{if(!acoustics){const {RoomSound}=await import('./sound.js');acoustics=new RoomSound();}const on=await acoustics.toggle(Math.max(0,hall));
     $('sound').textContent=on?'关闭声场':'开启声场';$('sound').setAttribute('aria-pressed',String(on));}catch{notice('浏览器未允许音频播放');}};
-  $('audio').onclick=()=>{if(spoken){stopVoice();return;}if(!window.speechSynthesis){notice('当前浏览器不支持语音合成');return;}
+  $('audio').onclick=()=>{if(spoken){stopVoice();return;}if(!loaded)return;if(!window.speechSynthesis){notice('当前浏览器不支持语音合成');return;}
     const voices=speechSynthesis.getVoices(),voice=voices.find(v=>/^zh/i.test(v.lang));if(voices.length&&!voice){notice('未安装中文语音，文字展签见右侧');return;}
     const u=new SpeechSynthesisUtterance(loaded.exhibits[selected].base.title+'。'+loaded.exhibits[selected].base.about);u.lang='zh-CN';if(voice)u.voice=voice;spoken=true;$('audio').textContent='□　停止朗读';u.onend=stopVoice;u.onerror=()=>{stopVoice();notice('朗读不可用，请阅读文字展签');};speechSynthesis.speak(u);};
   let drag=null,lastHover=0,restoreLabel=true;
@@ -292,17 +356,18 @@ async function start(){
     const speed=2.5*Math.min(dt/1000,.08);
     if(run){
       const t=(start-run.start)/1000,logical=Math.min(23.999,24*t/run.duration),p=route(logical);
-      if(p.hall!==destination)transition(p.hall);
-      if(logical%8>5)prefetch(p.hall+1);
       rig.position.set(p.x,0,p.z);yaw=p.yaw;pitch=p.pitch;
+      if(p.hall!==destination){cam.rotation.set(pitch,yaw,0,'YXZ');transition(p.hall,false);}
+      if(logical%8>5)prefetch(p.hall+1);
       const pulse=Math.floor(logical*2);if(pulse!==lastPulse){lastPulse=pulse;$('inspect').click();}
     }else if(guideTour){
       if(!guideTour.paused)guideTour.time+=Math.min(dt,100)/1000;
       if(guideTour.time>=24){endTour();showLabel(true);feature(selected);}
       else{const t=guideTour.time,room=Math.floor(t/8),u=t%8;
-        if(room!==destination)transition(room);if(u>5)prefetch(room+1);
         const angle=-.52+u*.145,dist=4.65+.56*Math.cos(u*.62);
         rig.position.set(dist*Math.sin(angle),0,dist*Math.cos(angle));yaw=angle;pitch=-.065+.023*Math.sin(u*.6);
+        if(room!==destination){cam.rotation.set(pitch,yaw,0,'YXZ');transition(room,false);}
+        if(u>5)prefetch(room+1);
         $('tourTime').textContent=data.rooms[room].name+' · '+Math.floor(t)+' / 24 s';}
     }else{
       const dz=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'));
@@ -319,9 +384,16 @@ async function start(){
     const end=performance.now();row.cpu=end-start;row.draws=renderer.info.render.calls;row.tris=renderer.info.render.triangles;
     if(pendingInputs.length){row.inputs=pendingInputs.map(t=>end-t);pendingInputs=[];}
     row.heap=performance.memory?.usedJSHeapSize??null;
-    if(pendingPresent){const p=pendingPresent;if(p.interactive_ms===null)p.interactive_ms=end-p.request;
-      if(p.detailReady){p.detail_ms=end-p.request;pendingPresent=null;}}
-    if(!app.ready){app.ready=true;app.first=end;}
+    if(pendingVisit){
+      submitVisit(pendingVisit,loaded,end);
+      if(pendingVisit.hall_complete_ms!==null)pendingVisit=null;
+    }
+    if(loaded.exhibits[0].loReady&&!app.ready){app.ready=true;app.first??=end;$('walk').disabled=false;}
+    if(pendingPresent){
+      const p=pendingPresent;
+      if(app.ready)p.interactive_ms??=end-p.request;
+      if(loaded.assetsReady){p.detail_ms=end-p.request;pendingPresent=null;}
+    }
     if(run&&dt>0)run.rows.push(row);
     app.monitor?.(row);
     if(run&&(end-run.start)/1000>=run.duration){
@@ -335,7 +407,7 @@ async function start(){
   }
   app.snap=async i=>{await change(i);await loaded.complete;release();view();return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));};
   app.portraits=async i=>{
-    const g=await store.load(i);await g.complete;
+    const g=await loadRoom(i);await g.complete;
     const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(320,240);r.toneMapping=T.ACESFilmicToneMapping;
     const s=new T.Scene(),env=studioEnvironment(r,s);s.background=new T.Color(['#253338','#485453','#364542'][i]);
     s.add(new T.HemisphereLight(0xfff4e4,0x6b7778,1.10));const lamp=new T.DirectionalLight(0xffe8ba,2.7);lamp.position.set(-3,5,4);s.add(lamp);
@@ -361,7 +433,7 @@ async function start(){
     }}finally{env.dispose();r.dispose();r.forceContextLoss();}return photos;
   };
   app.thumbnail=async i=>{
-    const g=await store.load(i);await g.complete;
+    const g=await loadRoom(i);await g.complete;
     const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(720,280);r.toneMapping=T.ACESFilmicToneMapping;
     const s=new T.Scene();s.background=new T.Color(['#25383f','#4d626a','#44544e'][i]);const env=studioEnvironment(r,s);
     const obj=g.exhibits[0].lo.clone();obj.position.y=-1.04;obj.rotation.set(.02,[.04,-.12,.28][i],i===0?-.16:0);s.add(obj);
@@ -376,7 +448,7 @@ async function start(){
     const b=$('enterxr');try{if(await navigator.xr?.isSessionSupported('immersive-vr')){b.disabled=false;b.textContent='进入沉浸式展厅';b.onclick=async()=>{try{const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});renderer.xr.setReferenceSpaceType(session.enabledFeatures?.includes('local-floor')?'local-floor':'local');await renderer.xr.setSession(session);modal.close();}catch(e){b.textContent=e.message;}};}else b.textContent='当前使用桌面模式';}catch{b.textContent='当前使用桌面模式';}};
   $('lab').onclick=async()=>{keys.clear();const {openLab}=await import('./laboratory.js');openLab(app);};
   renderer.setAnimationLoop(frame);
-  if(!cfg.lazy)await Promise.all(data.rooms.map((_,i)=>store.load(i).then(r=>r.complete)));
-  await change(0);$('walk').disabled=false;
+  if(!cfg.lazy)await Promise.all(data.rooms.map((_,i)=>loadRoom(i).then(r=>r.complete)));
+  await change(initialHall);
 }
 start().catch(fail);

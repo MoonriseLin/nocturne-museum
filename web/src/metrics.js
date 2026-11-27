@@ -1,6 +1,6 @@
 export const flags = {
   instances:"建筑实例化", lod:"展品距离 LOD", cull:"视锥体剔除", ktx:"KTX2 纹理",
-  lazy:"展厅按需加载", prefetch:"靠近通道预取", worker:"Worker 解码模型", pool:"交互对象池", reuse:"复用帧内向量"
+  lazy:"展厅按需加载", prefetch:"靠近通道预取", worker:"Worker 解码模型", pool:"交互对象池", reuse:"复用帧内向量", via:"VIA 视野感知加载"
 };
 export function settings() {
   const q=new URLSearchParams(location.search);

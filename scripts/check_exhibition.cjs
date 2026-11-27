@@ -1,8 +1,8 @@
 // Check the staged museum and the packed exhibition through their public controls.
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const {createHash}=require('node:crypto');
-const {chromium}=require(process.env.PLAYWRIGHT||'playwright-core');
-const root=path.resolve(__dirname,'..'),out=path.join(root,'results');
+const {launchChromium}=require('./chromium.cjs');
+const root=path.resolve(__dirname,'..'),out=process.env.EXHIBITION_SCREENSHOTS;
 const must=(condition,description)=>{if(!condition)throw Error(description);};
 const file=name=>fs.readFileSync(path.join(root,name));
 const rooms=JSON.parse(file('web/assets/museum.json')).rooms;
@@ -59,14 +59,14 @@ async function checkFreeLook(p,offline){
   const state=()=>p.evaluate(()=>museum.state());
   if(offline)await p.locator('#walk').click();else await p.keyboard.press('f');
   await p.waitForFunction(()=>document.pointerLockElement?.id==='view'&&museum.state().walking);
-  must(await p.locator('.aim-dot').isVisible(),'显示中央准星');
+  await p.locator('.aim-dot').waitFor({state:'visible'});
   const start=await state();
   await p.mouse.down();await p.mouse.up();must((await state()).held,'准星拿起展品');
   await checkHeldRotation(p,'右键');await checkHeldRotation(p,'E');
   await p.keyboard.down('r');await p.keyboard.down('r');await p.keyboard.up('r');
   await p.waitForFunction(()=>museum.state().hall===1);
   must(!(await state()).held&&(await state()).walking,'R 切厅时归位且保留第一人称');
-  for(const next of [2,0]){await p.keyboard.press('r');await p.waitForFunction(i=>museum.state().hall===i,next);}
+  for(const next of [2,0]){await p.keyboard.press('r');await p.waitForFunction(i=>museum.ready&&museum.state().hall===i,next);}
   await p.mouse.down();await p.mouse.up();must((await state()).held,'切回星轨厅可再次抓取');
   await p.mouse.down();await p.mouse.up();must(!(await state()).held,'准星放回展品');
   // Playwright sends real mouse movement with no mouse buttons pressed.
@@ -81,12 +81,15 @@ async function checkFreeLook(p,offline){
   must(await p.locator('#study').isVisible()&&!(await p.locator('.aim-dot').isVisible()),'展签恢复');
   await p.locator('#home').click();
 }
-async function test(browser,offline){
+async function test(browser,offline,via){
   const ctx=await browser.newContext({offline,viewport:{width:1440,height:960},acceptDownloads:true});const p=await ctx.newPage();
   const problems=[],network=[];p.on('response',r=>{if(r.status()>=400)problems.push(r.status()+' '+r.url());});p.on('pageerror',e=>problems.push(String(e)));p.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url());});
   try{
     const slide=(selector,v)=>p.locator(selector).evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));},v);
-    await p.goto(offline?pathToFileURL(path.join(root,'打开博物馆.html')).href:process.env.MUSEUM_URL||'http://127.0.0.1:8025/');await p.waitForFunction(()=>window.museum?.ready);
+    const url=new URL(offline?pathToFileURL(path.join(root,'打开博物馆.html')):process.env.MUSEUM_URL||'http://127.0.0.1:8025/');
+    url.searchParams.set('via',via);
+    await p.goto(url.href);await p.waitForFunction(()=>window.museum?.ready);
+    must(await p.evaluate(()=>museum.via.enabled)===(via==='1'),'VIA 开关');
     await checkFreeLook(p,offline);
     await p.locator('#inspect').click();await p.mouse.move(720,350);
     await checkHeldRotation(p,'右键');await checkHeldRotation(p,'E');await p.keyboard.press('r');await p.waitForFunction(()=>museum.state().hall===1&&!museum.state().held);
@@ -98,7 +101,7 @@ async function test(browser,offline){
     await p.keyboard.press('r');must((await p.evaluate(()=>museum.state().hall))===0,'观察台不会误切厅');
     must(await p.locator('#explodeControl').isVisible(),'分解间距');await slide('#spread',95);
     await p.locator('#studyCanvas').hover();await p.waitForTimeout(400);
-    if(!offline)await p.locator('#studio').screenshot({path:path.join(out,'mechanism-study.jpg'),quality:90});
+    if(!offline&&out)await p.locator('#studio').screenshot({path:path.join(out,'mechanism-study.jpg'),quality:90});
     await p.locator('#features button').nth(1).click();must((await p.locator('#featureNote').innerText()).includes('经纬'),'局部说明');
     await p.getByRole('button',{name:'剖切',exact:true}).click();must(await p.locator('#slice').isVisible(),'剖切');
     await slide('#slice',-18);await p.getByRole('button',{name:'线框',exact:true}).click();
@@ -106,7 +109,7 @@ async function test(browser,offline){
     await p.keyboard.press('Escape');await p.waitForFunction(()=>!document.querySelector('#studio').open);
     for(const [i,room] of rooms.entries()){
       await p.locator('.room').nth(i).click();
-      await p.waitForFunction(i=>museum.state().hall===i,i);
+      await p.waitForFunction(i=>museum.ready&&museum.state().hall===i,i);
       must(await p.locator('.object-card').count()===7,'藏品目录数量');
       for(const e of room.exhibits){
         const card=p.locator('.object-card[data-id="'+e.id+'"]');
@@ -136,7 +139,7 @@ async function test(browser,offline){
       }
     }
     await p.locator('.room').nth(1).click();
-    await p.waitForFunction(()=>museum.state().object==='P-01');
+    await p.waitForFunction(()=>museum.ready&&museum.state().object==='P-01');
     await p.locator('#view').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     const view=await p.locator('#view').boundingBox();
     // From the hall entrance aim at the centre of the teapot belly in world space.
@@ -159,10 +162,16 @@ async function test(browser,offline){
     await p.locator('#home').click();await p.waitForFunction(()=>museum.state().hall===0);
     await p.setViewportSize({width:390,height:844});await p.waitForTimeout(200);
     must(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'窄屏宽度');
-    if(!offline)await p.screenshot({path:path.join(out,'museum-mobile.jpg'),quality:89,fullPage:true});
+    if(!offline&&out)await p.screenshot({path:path.join(out,'museum-mobile.jpg'),quality:89,fullPage:true});
     must(!offline||network.length===0,'离线版请求了外部 HTTP 资源');
-    must(problems.length===0&&!(await p.evaluate(()=>museum.errors.length)),'运行时错误 '+problems.join(' / '));
-    console.log(offline?'单文件断网':'HTTP 站点','通过 R 循环切厅、零鼠标按键的 E 三轴翻转、右键三轴翻转、松手保留姿态、第一人称免按键转向、准星抓取、退出恢复、21 件目录、63 个热点、翻件、侧展台抓取、拆解、剖切、PNG、三厅切换、漫游暂停、遥测、画质对照和固定路线检查');
+    must(problems.length===0&&!(await p.evaluate(()=>museum.errors.length||museum.textureEvents.length)),'运行时错误 '+problems.join(' / '));
+    console.log(offline?'单文件断网':'HTTP 站点','via='+via,'通过 R 循环切厅、零鼠标按键的 E 三轴翻转、右键三轴翻转、松手保留姿态、第一人称免按键转向、准星抓取、退出恢复、21 件目录、63 个热点、翻件、侧展台抓取、拆解、剖切、PNG、三厅切换、漫游暂停、遥测、画质对照和固定路线检查');
   }finally{await ctx.close();}
 }
-(async()=>{checkCollection();const b=await chromium.launch({executablePath:process.env.EDGE||'/usr/bin/microsoft-edge',args:['--use-gl=angle','--use-angle=gl']});try{for(const v of [false,true])await test(b,v);}finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{
+  checkCollection();
+  if(out)fs.mkdirSync(out,{recursive:true});
+  const browser=await launchChromium();
+  try{for(const via of ['0','1'])for(const offline of [false,true])await test(browser,offline,via);}
+  finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,19 +1,69 @@
 export const flags = {
   instances:"建筑实例化", lod:"展品距离 LOD", cull:"视锥体剔除", ktx:"KTX2 纹理",
-  lazy:"展厅按需加载", prefetch:"靠近通道预取", worker:"Worker 解码模型", pool:"交互对象池", reuse:"复用帧内向量"
+  lazy:"展厅按需加载", prefetch:"靠近通道预取", worker:"Worker 解码模型", pool:"交互对象池", reuse:"复用帧内向量",
+  stereo:"双目立体渲染模拟"
 };
 export function settings() {
   const q=new URLSearchParams(location.search);
-  return Object.fromEntries(Object.keys(flags).map(k=>[k,q.has(k)?q.get(k)==='1':q.get('preset')!=='base']));
+  const cfg=Object.fromEntries(Object.keys(flags).map(k=>{
+    if(k==='stereo')return [k,q.get('stereo')==='1'];
+    return [k,q.has(k)?q.get(k)==='1':q.get('preset')!=='base'];
+  }));
+  const dpr=Number(q.get('dpr'));
+  cfg.dpr=Number.isFinite(dpr)&&dpr>0?Math.min(dpr,3):null;
+  cfg.stress=q.get('stress')==='1';
+  return cfg;
 }
 export const mean = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+export function percentile(sortedAsc, p) {
+  if (!sortedAsc.length) return null;
+  const idx = (sortedAsc.length - 1) * p;
+  const lo = Math.floor(idx), hi = Math.ceil(idx);
+  if (lo === hi) return sortedAsc[lo];
+  return sortedAsc[lo] + (sortedAsc[hi] - sortedAsc[lo]) * (idx - lo);
+}
+export function std(values) {
+  if (values.length < 2) return 0;
+  const m = mean(values);
+  return Math.sqrt(values.reduce((s, x) => s + (x - m) ** 2, 0) / (values.length - 1));
+}
 export function summarize(frames) {
-  const dt=frames.map(f=>f.dt).filter(x=>x>0).sort((a,b)=>b-a);
-  const slow = fraction => dt.length>=1/fraction ? 1000/mean(dt.slice(0,Math.ceil(dt.length*fraction))) : null;
-  return {frames:dt.length, fps:dt.length?1000/mean(dt):null, low1:slow(.01), low01:slow(.001),
-    cpu_ms:mean(frames.map(f=>f.cpu)),gpu_ms:mean(frames.map(f=>f.gpu).filter(Number.isFinite)),
-    draws:mean(frames.map(f=>f.draws)),triangles:mean(frames.map(f=>f.tris)),
-    heap_end:frames.at(-1)?.heap??null, input_submit_ms:mean(frames.flatMap(f=>f.inputs||[]))};
+  const dtRaw = frames.map(f => f.dt).filter(x => x > 0);
+  const dtDesc = [...dtRaw].sort((a, b) => b - a);
+  const dtAsc = [...dtDesc].reverse();
+  const slow = fraction => dtDesc.length >= 1 / fraction ? 1000 / mean(dtDesc.slice(0, Math.ceil(dtDesc.length * fraction))) : null;
+  const ftMean = mean(dtRaw);
+  const ftMedian = percentile(dtAsc, 0.5);
+  const ftP95 = percentile(dtAsc, 0.95);
+  const ftP90 = percentile(dtAsc, 0.90);
+  const fpsList = dtRaw.map(x => 1000 / x).sort((a, b) => a - b);
+  const overBudget = ms => dtRaw.length ? 100 * dtRaw.filter(x => x > ms).length / dtRaw.length : null;
+  const cpuList = frames.map(f => f.cpu).filter(Number.isFinite);
+  const gpuList = frames.map(f => f.gpu).filter(Number.isFinite);
+  return {
+    frames: dtRaw.length,
+    fps: ftMean ? 1000 / ftMean : null,
+    fps_median: percentile(fpsList, 0.5),
+    fps_p90: percentile(fpsList, 0.10), // 90% of frames achieved at least this FPS (WebXRIT Table 1 definition)
+    low1: slow(0.01),
+    low01: slow(0.001),
+    ft_mean_ms: ftMean,
+    ft_median_ms: ftMedian,
+    ft_sd_ms: std(dtRaw),
+    ft_p90_ms: ftP90,
+    ft_p95_ms: ftP95,
+    over_60hz_pct: overBudget(1000 / 60),
+    over_72hz_pct: overBudget(1000 / 72),
+    over_90hz_pct: overBudget(1000 / 90),
+    cpu_ms: mean(cpuList),
+    cpu_p95_ms: percentile([...cpuList].sort((a, b) => a - b), 0.95),
+    gpu_ms: mean(gpuList),
+    gpu_p95_ms: percentile([...gpuList].sort((a, b) => a - b), 0.95),
+    draws: mean(frames.map(f => f.draws)),
+    triangles: mean(frames.map(f => f.tris)),
+    heap_end: frames.at(-1)?.heap ?? null,
+    input_submit_ms: mean(frames.flatMap(f => f.inputs || []))
+  };
 }
 export class GpuTimer {
   constructor(gl) { this.gl=gl; this.ext=gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.pending=[]; }

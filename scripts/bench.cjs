@@ -3,22 +3,45 @@ const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
 const {chromium}=require(process.env.PLAYWRIGHT || 'playwright-core');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'results');
 const mode=process.argv[2]||'record';
+const cpuThrottle=Number(process.env.CPU_THROTTLE||1);
+const netProfile=process.env.NET_PROFILE||''; // e.g. fast3g, mobile10m
+const unthrottledFps=process.env.UNTHROTTLED==='1';
+const stressQuery=process.env.STRESS==='1'?'&stress=1&stereo=1':'';
 const presets={base:'preset=base',full:'preset=opt',instances:'instances=0',lod:'lod=0',cull:'cull=0',ktx:'ktx=0',
   lazy:'lazy=0',prefetch:'prefetch=0',worker:'worker=0',pool:'pool=0',reuse:'reuse=0'};
 const base=process.env.MUSEUM_URL||'http://127.0.0.1:8025/';
 const sleep=t=>new Promise(r=>setTimeout(r,t));
 async function main(){
+  const launchArgs=['--use-gl=angle','--use-angle=gl','--enable-precise-memory-info','--disable-background-timer-throttling'];
+  if(unthrottledFps)launchArgs.push('--disable-frame-rate-limit','--disable-gpu-vsync');
   const browser=await chromium.launch({executablePath:process.env.EDGE||process.env.CHROME||'/usr/bin/microsoft-edge',
-    headless:true,args:['--use-gl=angle','--use-angle=gl','--enable-precise-memory-info','--disable-background-timer-throttling']});
+    headless:true,args:launchArgs});
   try{
     async function visit(query,bench){
       const context=await browser.newContext({viewport:{width:1440,height:960},deviceScaleFactor:1});
       const page=await context.newPage();page.on('pageerror',e=>console.error('PAGE',String(e)));
       page.on('console',m=>{if(m.type()==='error')console.error(m.text());});
       const cdp=await context.newCDPSession(page);await cdp.send('Network.enable');await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
-      await page.goto(base+'?'+query+(bench?'&bench=1':''));await page.waitForFunction(()=>window.museum?.ready||window.museum?.errors.length);
+      if(cpuThrottle>1)await cdp.send('Emulation.setCPUThrottlingRate',{rate:cpuThrottle});
+      if(netProfile==='fast3g')await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:150,downloadThroughput:1.6*1024*1024/8,uploadThroughput:750*1024/8});
+      if(netProfile==='mobile10m')await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:40,downloadThroughput:10*1024*1024/8,uploadThroughput:5*1024*1024/8});
+      await page.goto(base+'?'+query+(bench?'&bench=1':'')+stressQuery);await page.waitForFunction(()=>window.museum?.ready||window.museum?.errors.length);
       const errors=await page.evaluate(()=>museum.errors);if(errors.length)throw Error(errors.join(';'));
       return {context,page,cdp};
+    }
+    if(mode==='interact'){
+      for(const name of (process.env.CASES||'base,full').split(',')){
+        const {page,context}=await visit(presets[name]||('preset='+name),true);
+        try{
+          const seconds=Number(process.env.SECONDS_PER_RUN||12);
+          const value=await page.evaluate(s=>museum.beginInteraction(s),seconds);
+          value.condition=name;value.browser=browser.version();value.duration_s=seconds;value.cpu_throttle=cpuThrottle;value.net_profile=netProfile||'loopback';
+          const fname=`interact-${name}${cpuThrottle>1?'-cpu'+cpuThrottle:''}${process.env.STRESS==='1'?'-stress':''}.json.gz`;
+          fs.writeFileSync(path.join(out,fname),zlib.gzipSync(JSON.stringify(value)));
+          console.log(fname,value.frames.length,value.summary.fps?.toFixed(1),'P95_FT=',value.summary.ft_p95_ms?.toFixed(2),'picks=',value.interaction.pick_hits+'/'+value.interaction.pick_attempts,'misses=',value.interaction.pick_misses);
+        }finally{await context.close();}
+      }
+      return;
     }
     if(['art','portraits','check'].includes(mode)){
       const {context,page}=await visit('preset=opt',false);

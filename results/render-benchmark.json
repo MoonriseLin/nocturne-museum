@@ -1,0 +1,1080 @@
+{
+  "recorded_at": "2026-11-29T03:52:41.855Z",
+  "repeats": 3,
+  "seconds": 12,
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
+  "browser": "158.0.8127.37",
+  "cpu": "Intel(R) Core(TM) i7-10875H CPU @ 2.30GHz",
+  "platform": "win32",
+  "release": "10.0.26300",
+  "environment": {
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "gpu": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009BC4) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "timer": true,
+    "pixelRatio": 1,
+    "renderScale": 1,
+    "stereo": false,
+    "stress": false
+  },
+  "cases": [
+    {
+      "name": "off",
+      "preset": "render-off",
+      "flags": {
+        "instances": false,
+        "lod": false,
+        "cull": false,
+        "ktx": false,
+        "materials": false,
+        "resolution": false,
+        "lazy": true,
+        "prefetch": true,
+        "worker": true,
+        "pool": true,
+        "reuse": true,
+        "stereo": false,
+        "renderScale": 1,
+        "dpr": null,
+        "stress": false
+      },
+      "width": 960,
+      "height": 540,
+      "halls": [
+        {
+          "width": 960,
+          "height": 540,
+          "opaqueDraws": 253,
+          "opaqueMaterials": 253,
+          "materialRuns": 253,
+          "cullableMeshes": 0,
+          "batches": 0,
+          "instances": 0,
+          "lodDistances": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "width": 960,
+          "height": 540,
+          "opaqueDraws": 201,
+          "opaqueMaterials": 201,
+          "materialRuns": 201,
+          "cullableMeshes": 0,
+          "batches": 0,
+          "instances": 0,
+          "lodDistances": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "width": 960,
+          "height": 540,
+          "opaqueDraws": 112,
+          "opaqueMaterials": 112,
+          "materialRuns": 112,
+          "cullableMeshes": 0,
+          "batches": 0,
+          "instances": 0,
+          "lodDistances": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ],
+      "first_ms": 555.5,
+      "gpu_samples": 1586,
+      "frames": 1586,
+      "fps": 132.1534513215345,
+      "ft_p95_ms": 13.899999999999636,
+      "cpu_ms": 3.310579345019661,
+      "cpu_p95_ms": 5.299999997019768,
+      "gpu_ms": 6.847147616645652,
+      "gpu_p95_ms": 8.01700495,
+      "draws": 189.38713745271122,
+      "triangles": 183669.67969735182
+    },
+    {
+      "name": "on",
+      "preset": "render-on",
+      "flags": {
+        "instances": true,
+        "lod": true,
+        "cull": true,
+        "ktx": true,
+        "materials": true,
+        "resolution": true,
+        "lazy": true,
+        "prefetch": true,
+        "worker": true,
+        "pool": true,
+        "reuse": true,
+        "stereo": false,
+        "renderScale": 0.7,
+        "dpr": null,
+        "stress": false
+      },
+      "width": 672,
+      "height": 378,
+      "halls": [
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 14,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 41,
+          "batches": 9,
+          "instances": 245,
+          "lodDistances": [
+            11.782850818932054,
+            4.8,
+            5.322655357005885,
+            4.8,
+            4.907494753510543,
+            5.368785784584285,
+            5.270092880768659
+          ]
+        },
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 14,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 38,
+          "batches": 9,
+          "instances": 193,
+          "lodDistances": [
+            11.163043113336983,
+            4.8,
+            4.8,
+            4.970792617018536,
+            4.8,
+            4.8,
+            4.8
+          ]
+        },
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 13,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 37,
+          "batches": 8,
+          "instances": 104,
+          "lodDistances": [
+            11.143673641316907,
+            4.8,
+            5.17034792306746,
+            4.8,
+            4.8,
+            5.560901138976024,
+            4.871375721968218
+          ]
+        }
+      ],
+      "first_ms": 654.1999999955297,
+      "gpu_samples": 1726,
+      "frames": 1726,
+      "fps": 143.81775307675002,
+      "ft_p95_ms": 7,
+      "cpu_ms": 0.9319629414653116,
+      "cpu_p95_ms": 1.3000000044703484,
+      "gpu_ms": 4.722295700057898,
+      "gpu_p95_ms": 5.4410441,
+      "draws": 17.281412854661262,
+      "triangles": 53025.04690214244
+    },
+    {
+      "name": "no-instances",
+      "preset": "render-on",
+      "disabled": "instances",
+      "flags": {
+        "instances": false,
+        "lod": true,
+        "cull": true,
+        "ktx": true,
+        "materials": true,
+        "resolution": true,
+        "lazy": true,
+        "prefetch": true,
+        "worker": true,
+        "pool": true,
+        "reuse": true,
+        "stereo": false,
+        "renderScale": 0.7,
+        "dpr": null,
+        "stress": false
+      },
+      "width": 672,
+      "height": 378,
+      "halls": [
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 97,
+          "opaqueMaterials": 10,
+          "materialRuns": 10,
+          "cullableMeshes": 277,
+          "batches": 0,
+          "instances": 0,
+          "lodDistances": [
+            11.782850818932054,
+            4.8,
+            5.322655357005885,
+            4.8,
+            4.907494753510543,
+            5.368785784584285,
+            5.270092880768659
+          ]
+        },
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 90,
+          "opaqueMaterials": 10,
+          "materialRuns": 10,
+          "cullableMeshes": 222,
+          "batches": 0,
+          "instances": 0,
+          "lodDistances": [
+            11.163043113336983,
+            4.8,
+            4.8,
+            4.970792617018536,
+            4.8,
+            4.8,
+            4.8
+          ]
+        },
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 70,
+          "opaqueMaterials": 10,
+          "materialRuns": 10,
+          "cullableMeshes": 133,
+          "batches": 0,
+          "instances": 0,
+          "lodDistances": [
+            11.143673641316907,
+            4.8,
+            5.17034792306746,
+            4.8,
+            4.8,
+            5.560901138976024,
+            4.871375721968218
+          ]
+        }
+      ],
+      "first_ms": 614.3000000044703,
+      "gpu_samples": 1726,
+      "frames": 1726,
+      "fps": 143.81895143818952,
+      "ft_p95_ms": 7,
+      "cpu_ms": 1.715112912616912,
+      "cpu_p95_ms": 2.7000000029802322,
+      "gpu_ms": 4.780915589803012,
+      "gpu_p95_ms": 5.66496,
+      "draws": 90.42599067599068,
+      "triangles": 49734.37543453071
+    },
+    {
+      "name": "no-lod",
+      "preset": "render-on",
+      "disabled": "lod",
+      "flags": {
+        "instances": true,
+        "lod": false,
+        "cull": true,
+        "ktx": true,
+        "materials": true,
+        "resolution": true,
+        "lazy": true,
+        "prefetch": true,
+        "worker": true,
+        "pool": true,
+        "reuse": true,
+        "stereo": false,
+        "renderScale": 0.7,
+        "dpr": null,
+        "stress": false
+      },
+      "width": 672,
+      "height": 378,
+      "halls": [
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 14,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 34,
+          "batches": 9,
+          "instances": 245,
+          "lodDistances": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 14,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 31,
+          "batches": 9,
+          "instances": 193,
+          "lodDistances": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 13,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 30,
+          "batches": 8,
+          "instances": 104,
+          "lodDistances": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ],
+      "first_ms": 675.6999999955297,
+      "gpu_samples": 1723,
+      "frames": 1723,
+      "fps": 143.56778015714963,
+      "ft_p95_ms": 7,
+      "cpu_ms": 0.9698955916870913,
+      "cpu_p95_ms": 1.3999999985098839,
+      "gpu_ms": 5.075639592571099,
+      "gpu_p95_ms": 5.8128433,
+      "draws": 17.269297736506093,
+      "triangles": 92891.77365060941
+    },
+    {
+      "name": "no-cull",
+      "preset": "render-on",
+      "disabled": "cull",
+      "flags": {
+        "instances": true,
+        "lod": true,
+        "cull": false,
+        "ktx": true,
+        "materials": true,
+        "resolution": true,
+        "lazy": true,
+        "prefetch": true,
+        "worker": true,
+        "pool": true,
+        "reuse": true,
+        "stereo": false,
+        "renderScale": 0.7,
+        "dpr": null,
+        "stress": false
+      },
+      "width": 672,
+      "height": 378,
+      "halls": [
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 17,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 0,
+          "batches": 9,
+          "instances": 245,
+          "lodDistances": [
+            11.782850818932054,
+            4.8,
+            5.322655357005885,
+            4.8,
+            4.907494753510543,
+            5.368785784584285,
+            5.270092880768659
+          ]
+        },
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 17,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 0,
+          "batches": 9,
+          "instances": 193,
+          "lodDistances": [
+            11.163043113336983,
+            4.8,
+            4.8,
+            4.970792617018536,
+            4.8,
+            4.8,
+            4.8
+          ]
+        },
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 16,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 0,
+          "batches": 8,
+          "instances": 104,
+          "lodDistances": [
+            11.143673641316907,
+            4.8,
+            5.17034792306746,
+            4.8,
+            4.8,
+            5.560901138976024,
+            4.871375721968218
+          ]
+        }
+      ],
+      "first_ms": 650.0999999940395,
+      "gpu_samples": 1727,
+      "frames": 1727,
+      "fps": 143.90227643902276,
+      "ft_p95_ms": 7,
+      "cpu_ms": 0.9634994206343576,
+      "cpu_p95_ms": 1.4000000059604645,
+      "gpu_ms": 4.688234334105384,
+      "gpu_p95_ms": 5.3604699999999985,
+      "draws": 20.85515643105446,
+      "triangles": 71461.35495078171
+    },
+    {
+      "name": "no-ktx",
+      "preset": "render-on",
+      "disabled": "ktx",
+      "flags": {
+        "instances": true,
+        "lod": true,
+        "cull": true,
+        "ktx": false,
+        "materials": true,
+        "resolution": true,
+        "lazy": true,
+        "prefetch": true,
+        "worker": true,
+        "pool": true,
+        "reuse": true,
+        "stereo": false,
+        "renderScale": 0.7,
+        "dpr": null,
+        "stress": false
+      },
+      "width": 672,
+      "height": 378,
+      "halls": [
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 14,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 41,
+          "batches": 9,
+          "instances": 245,
+          "lodDistances": [
+            11.782850818932054,
+            4.8,
+            5.322655357005885,
+            4.8,
+            4.907494753510543,
+            5.368785784584285,
+            5.270092880768659
+          ]
+        },
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 14,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 38,
+          "batches": 9,
+          "instances": 193,
+          "lodDistances": [
+            11.163043113336983,
+            4.8,
+            4.8,
+            4.970792617018536,
+            4.8,
+            4.8,
+            4.8
+          ]
+        },
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 13,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 37,
+          "batches": 8,
+          "instances": 104,
+          "lodDistances": [
+            11.143673641316907,
+            4.8,
+            5.17034792306746,
+            4.8,
+            4.8,
+            5.560901138976024,
+            4.871375721968218
+          ]
+        }
+      ],
+      "first_ms": 537,
+      "gpu_samples": 1725,
+      "frames": 1725,
+      "fps": 143.73562643735627,
+      "ft_p95_ms": 7,
+      "cpu_ms": 0.982636469127513,
+      "cpu_p95_ms": 1.4000000059604645,
+      "gpu_ms": 4.828067774680613,
+      "gpu_p95_ms": 5.915808799999996,
+      "draws": 17.274782608695652,
+      "triangles": 52994.43014492754
+    },
+    {
+      "name": "no-materials",
+      "preset": "render-on",
+      "disabled": "materials",
+      "flags": {
+        "instances": true,
+        "lod": true,
+        "cull": true,
+        "ktx": true,
+        "materials": false,
+        "resolution": true,
+        "lazy": true,
+        "prefetch": true,
+        "worker": true,
+        "pool": true,
+        "reuse": true,
+        "stereo": false,
+        "renderScale": 0.7,
+        "dpr": null,
+        "stress": false
+      },
+      "width": 672,
+      "height": 378,
+      "halls": [
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 14,
+          "opaqueMaterials": 14,
+          "materialRuns": 14,
+          "cullableMeshes": 41,
+          "batches": 9,
+          "instances": 245,
+          "lodDistances": [
+            11.782850818932054,
+            4.8,
+            5.322655357005885,
+            4.8,
+            4.907494753510543,
+            5.368785784584285,
+            5.270092880768659
+          ]
+        },
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 14,
+          "opaqueMaterials": 14,
+          "materialRuns": 14,
+          "cullableMeshes": 38,
+          "batches": 9,
+          "instances": 193,
+          "lodDistances": [
+            11.163043113336983,
+            4.8,
+            4.8,
+            4.970792617018536,
+            4.8,
+            4.8,
+            4.8
+          ]
+        },
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 13,
+          "opaqueMaterials": 13,
+          "materialRuns": 13,
+          "cullableMeshes": 37,
+          "batches": 8,
+          "instances": 104,
+          "lodDistances": [
+            11.143673641316907,
+            4.8,
+            5.17034792306746,
+            4.8,
+            4.8,
+            5.560901138976024,
+            4.871375721968218
+          ]
+        }
+      ],
+      "first_ms": 641.7999999970198,
+      "gpu_samples": 1726,
+      "frames": 1726,
+      "fps": 143.81895143818952,
+      "ft_p95_ms": 7,
+      "cpu_ms": 1.070046350079333,
+      "cpu_p95_ms": 1.5,
+      "gpu_ms": 4.624703514484361,
+      "gpu_p95_ms": 5.92801725,
+      "draws": 17.278679026651215,
+      "triangles": 53009.219003476246
+    },
+    {
+      "name": "no-resolution",
+      "preset": "render-on",
+      "disabled": "resolution",
+      "flags": {
+        "instances": true,
+        "lod": true,
+        "cull": true,
+        "ktx": true,
+        "materials": true,
+        "resolution": false,
+        "lazy": true,
+        "prefetch": true,
+        "worker": true,
+        "pool": true,
+        "reuse": true,
+        "stereo": false,
+        "renderScale": 1,
+        "dpr": null,
+        "stress": false
+      },
+      "width": 960,
+      "height": 540,
+      "halls": [
+        {
+          "width": 960,
+          "height": 540,
+          "opaqueDraws": 14,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 41,
+          "batches": 9,
+          "instances": 245,
+          "lodDistances": [
+            11.782850818932054,
+            4.8,
+            5.322655357005885,
+            4.8,
+            4.907494753510543,
+            5.368785784584285,
+            5.270092880768659
+          ]
+        },
+        {
+          "width": 960,
+          "height": 540,
+          "opaqueDraws": 14,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 38,
+          "batches": 9,
+          "instances": 193,
+          "lodDistances": [
+            11.163043113336983,
+            4.8,
+            4.8,
+            4.970792617018536,
+            4.8,
+            4.8,
+            4.8
+          ]
+        },
+        {
+          "width": 960,
+          "height": 540,
+          "opaqueDraws": 13,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 37,
+          "batches": 8,
+          "instances": 104,
+          "lodDistances": [
+            11.143673641316907,
+            4.8,
+            5.17034792306746,
+            4.8,
+            4.8,
+            5.560901138976024,
+            4.871375721968218
+          ]
+        }
+      ],
+      "first_ms": 646.5,
+      "gpu_samples": 1622,
+      "frames": 1622,
+      "fps": 135.15202519727032,
+      "ft_p95_ms": 13.899999999999636,
+      "cpu_ms": 0.9692061460086845,
+      "cpu_p95_ms": 1.5,
+      "gpu_ms": 6.7949151196054185,
+      "gpu_p95_ms": 7.9863763,
+      "draws": 17.260172626387178,
+      "triangles": 52642.13308687616
+    }
+  ],
+  "audit": {
+    "off": {
+      "halls": [
+        {
+          "width": 960,
+          "height": 540,
+          "opaqueDraws": 253,
+          "opaqueMaterials": 253,
+          "materialRuns": 253,
+          "cullableMeshes": 0,
+          "batches": 0,
+          "instances": 0,
+          "lodDistances": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "width": 960,
+          "height": 540,
+          "opaqueDraws": 201,
+          "opaqueMaterials": 201,
+          "materialRuns": 201,
+          "cullableMeshes": 0,
+          "batches": 0,
+          "instances": 0,
+          "lodDistances": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "width": 960,
+          "height": 540,
+          "opaqueDraws": 112,
+          "opaqueMaterials": 112,
+          "materialRuns": 112,
+          "cullableMeshes": 0,
+          "batches": 0,
+          "instances": 0,
+          "lodDistances": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ],
+      "allocations": [
+        {
+          "format": 34836,
+          "levels": 1,
+          "width": 256,
+          "height": 128
+        },
+        {
+          "format": 35907,
+          "levels": 10,
+          "width": 512,
+          "height": 512
+        },
+        {
+          "format": 35907,
+          "levels": 11,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "format": 35907,
+          "levels": 11.584962500721156,
+          "width": 1536,
+          "height": 768
+        },
+        {
+          "format": 35907,
+          "levels": 10,
+          "width": 512,
+          "height": 512
+        },
+        {
+          "format": 35907,
+          "levels": 11.584962500721156,
+          "width": 1536,
+          "height": 768
+        },
+        {
+          "format": 35907,
+          "levels": 10,
+          "width": 512,
+          "height": 512
+        },
+        {
+          "format": 35907,
+          "levels": 11.584962500721156,
+          "width": 1536,
+          "height": 768
+        }
+      ],
+      "resources": [
+        {
+          "file": "basalt.jpg",
+          "bytes": 170307
+        },
+        {
+          "file": "orrery.png",
+          "bytes": 230685
+        },
+        {
+          "file": "orrery-plate.jpg",
+          "bytes": 211850
+        },
+        {
+          "file": "porcelain.png",
+          "bytes": 174570
+        },
+        {
+          "file": "porcelain-plate.jpg",
+          "bytes": 170369
+        },
+        {
+          "file": "tidal.png",
+          "bytes": 223565
+        },
+        {
+          "file": "tidal-plate.jpg",
+          "bytes": 298194
+        }
+      ]
+    },
+    "on": {
+      "halls": [
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 14,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 41,
+          "batches": 9,
+          "instances": 245,
+          "lodDistances": [
+            11.782850818932054,
+            4.8,
+            5.322655357005885,
+            4.8,
+            4.907494753510543,
+            5.368785784584285,
+            5.270092880768659
+          ]
+        },
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 14,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 38,
+          "batches": 9,
+          "instances": 193,
+          "lodDistances": [
+            11.163043113336983,
+            4.8,
+            4.8,
+            4.970792617018536,
+            4.8,
+            4.8,
+            4.8
+          ]
+        },
+        {
+          "width": 672,
+          "height": 378,
+          "opaqueDraws": 13,
+          "opaqueMaterials": 9,
+          "materialRuns": 9,
+          "cullableMeshes": 37,
+          "batches": 8,
+          "instances": 104,
+          "lodDistances": [
+            11.143673641316907,
+            4.8,
+            5.17034792306746,
+            4.8,
+            4.8,
+            5.560901138976024,
+            4.871375721968218
+          ]
+        }
+      ],
+      "allocations": [
+        {
+          "format": 34836,
+          "levels": 1,
+          "width": 256,
+          "height": 128
+        },
+        {
+          "format": 36493,
+          "levels": 10,
+          "width": 512,
+          "height": 512
+        },
+        {
+          "format": 36493,
+          "levels": 11,
+          "width": 1536,
+          "height": 768
+        },
+        {
+          "format": 36493,
+          "levels": 11,
+          "width": 1024,
+          "height": 1024
+        },
+        {
+          "format": 36493,
+          "levels": 10,
+          "width": 512,
+          "height": 512
+        },
+        {
+          "format": 36493,
+          "levels": 11,
+          "width": 1536,
+          "height": 768
+        },
+        {
+          "format": 36493,
+          "levels": 10,
+          "width": 512,
+          "height": 512
+        },
+        {
+          "format": 36493,
+          "levels": 11,
+          "width": 1536,
+          "height": 768
+        }
+      ],
+      "resources": [
+        {
+          "file": "basalt.ktx2",
+          "bytes": 189624
+        },
+        {
+          "file": "orrery.ktx2",
+          "bytes": 62686
+        },
+        {
+          "file": "orrery-plate.ktx2",
+          "bytes": 150579
+        },
+        {
+          "file": "basis_transcoder.js",
+          "bytes": 57548
+        },
+        {
+          "file": "basis_transcoder.wasm",
+          "bytes": 527333
+        },
+        {
+          "file": "porcelain.ktx2",
+          "bytes": 42692
+        },
+        {
+          "file": "porcelain-plate.ktx2",
+          "bytes": 142554
+        },
+        {
+          "file": "tidal.ktx2",
+          "bytes": 61550
+        },
+        {
+          "file": "tidal-plate.ktx2",
+          "bytes": 164938
+        }
+      ]
+    }
+  },
+  "quality": [
+    {
+      "mae": 3.095349794238683,
+      "psnr": 30.089042194751375
+    },
+    {
+      "mae": 2.654166666666667,
+      "psnr": 31.21794339817483
+    },
+    {
+      "mae": 2.4999588477366257,
+      "psnr": 32.44441078944339
+    }
+  ]
+}

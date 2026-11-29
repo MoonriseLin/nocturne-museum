@@ -1,14 +1,22 @@
-export const flags = {
+export const renderFlags = {
   instances:"建筑实例化", lod:"展品距离 LOD", cull:"视锥体剔除", ktx:"KTX2 纹理",
+  materials:"材质复用与排序", resolution:"调整帧缓冲比例（0.7×）"
+};
+export const flags = {
+  ...renderFlags,
   lazy:"展厅按需加载", prefetch:"靠近通道预取", worker:"Worker 解码模型", pool:"交互对象池", reuse:"复用帧内向量",
   stereo:"双目立体渲染模拟"
 };
 export function settings() {
   const q=new URLSearchParams(location.search);
+  const preset=q.get('preset');
   const cfg=Object.fromEntries(Object.keys(flags).map(k=>{
-    if(k==='stereo')return [k,q.get('stereo')==='1'];
-    return [k,q.has(k)?q.get(k)==='1':q.get('preset')!=='base'];
+    if(q.has(k))return [k,q.get(k)==='1'];
+    if(k==='stereo')return [k,false];
+    if(k==='resolution')return [k,preset==='render-on'];
+    return [k,preset!=='base'&&!(preset==='render-off'&&Object.hasOwn(renderFlags,k))];
   }));
+  cfg.renderScale=cfg.resolution?.7:1;
   const dpr=Number(q.get('dpr'));
   cfg.dpr=Number.isFinite(dpr)&&dpr>0?Math.min(dpr,3):null;
   cfg.stress=q.get('stress')==='1';

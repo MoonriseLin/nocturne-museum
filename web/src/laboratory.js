@@ -47,7 +47,7 @@ export function openLab(app,initial='live'){
       const stressInput=$('stressFlag');
       $('base').onclick=()=>{inputs.forEach(x=>x.checked=false);stressInput.checked=false;};
       $('opt').onclick=()=>{inputs.forEach(x=>x.checked=x.dataset.key!=='stereo');stressInput.checked=false;};
-      $('stressPreset').onclick=()=>{inputs.forEach(x=>x.checked=true);stressInput.checked=true;};
+      $('stressPreset').onclick=()=>{inputs.forEach(x=>x.checked=x.dataset.key!=='resolution');stressInput.checked=true;};
       $('apply').onclick=()=>{const q=new URLSearchParams(location.search);inputs.forEach(x=>q.set(x.dataset.key,x.checked?'1':'0'));if(stressInput.checked)q.set('stress','1');else q.delete('stress');location.search=q;};
     }else{
       body.innerHTML='<div class="image-rooms"><button data-i="0">星轨厅</button><button data-i="1">青花厅</button><button data-i="2">潮汐厅</button></div><div class="wipe"><img id="cmp-full" alt="优化版同机位截图"><img id="cmp-base" alt="基础版同机位截图"><div class="divider"></div><span>基础版</span><span>优化版</span></div><label class="wipe-range">分界位置 <input id="wipe-range" type="range" min="0" max="100" value="50"></label><p>左右来自本机 960 × 540 的同机位采集。拖动分界线可观察远处副展品、环缘和釉纹的变化。</p>';

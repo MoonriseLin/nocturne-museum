@@ -14,14 +14,19 @@ async function start(){
   const response=await fetch('./assets/museum.json');if(!response.ok)throw Error('无法读取展厅目录');
   const data=await response.json(),canvas=$('view');
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-  const pixelRatio=cfg.dpr??(cfg.stress?2:query.has('bench')?1:Math.min(devicePixelRatio,1.6));
+  const basePixelRatio=cfg.dpr??(cfg.stress?2:query.has('bench')?1:Math.min(devicePixelRatio,1.6));
+  const pixelRatio=basePixelRatio*cfg.renderScale;
   renderer.setPixelRatio(pixelRatio);
+  if(!cfg.materials){
+    renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||a.z-b.z||a.id-b.id);
+  }
   renderer.xr.enabled=true;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;
+  renderer.xr.setFramebufferScaleFactor(cfg.renderScale);
   const scene=new T.Scene(),rig=new T.Group(),cam=new T.PerspectiveCamera(42,1,.04,80);
   const stereoCam=new T.StereoCamera();stereoCam.eyeSep=0.064;
   rig.add(cam);scene.add(rig);lighting(scene,renderer);const store=new GalleryStore(renderer,data,cfg);
   const gl=renderer.getContext(), gpu=new GpuTimer(gl), debug=gl.getExtension('WEBGL_debug_renderer_info');
-  app.environment={ua:navigator.userAgent,gpu:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):null,timer:!!gpu.ext,pixelRatio,stereo:cfg.stereo,stress:cfg.stress};
+  app.environment={ua:navigator.userAgent,gpu:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):null,timer:!!gpu.ext,pixelRatio,renderScale:cfg.renderScale,stereo:cfg.stereo,stress:cfg.stress};
 
   let yaw=0,pitch=0,hall=-1,destination=-1,loaded=null,ticket=0,held=null,selected=0,spoken=false;
   let prev=0,fpsTime=0,fpsFrames=0,run=null,interactRun=null,finishing=false,lastPulse=-1,pendingInputs=[];
@@ -57,6 +62,9 @@ async function start(){
     if(orrerySocket)list.push(orrerySocket);
     if(ringSocket&&ringMode)list.push(ringSocket);
     return list;
+  }
+  function configureCulling(root){
+    if(!cfg.cull)root.traverse(object=>{object.frustumCulled=false;});
   }
 
   function size(){
@@ -94,8 +102,9 @@ async function start(){
   $('tourPause').onclick=()=>{if(!guideTour)return;guideTour.paused=!guideTour.paused;$('tourPause').textContent=guideTour.paused?'继续':'暂停';};
 
   async function studySelected(){if(!loaded)return;
-    try{endTour();setRingMode(false,true);release(true);const id=ticket,n=selected,g=loaded,e=g.exhibits[n];await g.complete;studioModule??=await import('./studio.js');
-      if(id===ticket&&n===selected)await studioModule.openStudio(e.base,e,g.lowModels[e.base.variant],()=>id===ticket&&n===selected);}catch(e){notice('观察台打开失败 · '+e.message);}
+    try{endTour();setRingMode(false,true);release(true);const id=ticket,n=selected,g=loaded,e=g.exhibits[n];await g.complete;
+      const lowModel=await g.lowModel(e.base.variant);studioModule??=await import('./studio.js');
+      if(id===ticket&&n===selected)await studioModule.openStudio(e.base,e,lowModel,()=>id===ticket&&n===selected);}catch(e){notice('观察台打开失败 · '+e.message);}
   }
   $('study').onclick=studySelected;
 
@@ -113,7 +122,7 @@ async function start(){
 
   const sring=new T.RingGeometry(.19,.21,36);sring.rotateX(-Math.PI/2);
   const smat=new T.MeshBasicMaterial({color:0xf9c367,side:T.DoubleSide,transparent:true,opacity:.9,depthWrite:false});
-  function effectNode(){const o=new T.Mesh(sring,smat);o.visible=false;scene.add(o);return {o,end:0};}
+  function effectNode(){const o=new T.Mesh(sring,smat);o.visible=false;o.frustumCulled=cfg.cull;scene.add(o);return {o,end:0};}
   const effects=cfg.pool?Array.from({length:8},effectNode):[];
   function effect(pos){const t=performance.now();const slot=cfg.pool?(effects.find(s=>!s.o.visible)||effects[0]):effectNode();
     if(!cfg.pool)effects.push(slot);slot.o.position.copy(pos);slot.o.position.y+=.02;slot.o.visible=true;slot.end=t+420;}
@@ -168,13 +177,14 @@ async function start(){
       quaternion:new T.Quaternion().setFromEuler(new T.Euler(0,orrery.base.rot,0)),
       scale:new T.Vector3(orrery.base.s,orrery.base.s,orrery.base.s),
       radius:1.45,
-      previewGeometry:roomObj.lowModels[0],
+      previewGeometry:roomObj.socketPreview,
       ringRadius:0.92,
       onSnap:()=>{
         effect(new T.Vector3(orrery.base.x,orrery.base.y+0.02,orrery.base.z));
         if(!run&&!interactRun)notice('星衡天球仪已吸附对齐原展台',1600);
       }
     });
+    configureCulling(orrerySocket.group);
     roomObj.orreryInteractable=orreryInteractable;
     roomObj.orrerySocket=orrerySocket;
   }
@@ -250,6 +260,7 @@ async function start(){
           if(!interactRun)notice('外圈经纬轨环已精准吸附装回！',2200);
         }
       });
+      configureCulling(root);
 
       const pack={root,bodyGroup,ringHolder,ringMesh:ringHolder.children[0],ringBounds,interactable:rInteract,socket:rSocket,detachedOffset:new T.Vector3(0.56,0.30,0.44)};
       roomObj.ringAssembly=pack;
@@ -889,6 +900,25 @@ async function start(){
   }
 
   app.snap=async i=>{await change(i);await loaded.complete;await setRingMode(false,true);release(true);view();return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));};
+  if(query.has('bench'))app.renderStats=()=>{
+    const opaque=renderer.renderLists.get(scene,0).opaque;
+    let materialRuns=0,previous=null,cullableMeshes=0;
+    const materials=new Set();
+    for(const {material} of opaque){
+      if(material!==previous)materialRuns++;
+      previous=material;materials.add(material);
+    }
+    scene.traverse(object=>{
+      if((object.isMesh||object.isLine||object.isSprite)&&object.frustumCulled)cullableMeshes++;
+    });
+    const batches=loaded.group.children.filter(object=>object.isInstancedMesh);
+    return {
+      width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,
+      opaqueDraws:opaque.length,opaqueMaterials:materials.size,materialRuns,cullableMeshes,
+      batches:batches.length,instances:batches.reduce((total,mesh)=>total+mesh.count,0),
+      lodDistances:loaded.exhibits.map(({lod})=>lod.levels?.[1]?.distance??null)
+    };
+  };
   app.portraits=async i=>{
     const g=await store.load(i);await g.complete;
     const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(320,240);r.toneMapping=T.ACESFilmicToneMapping;
@@ -930,6 +960,7 @@ async function start(){
   $('guide').onclick=async()=>{dialog('参观指南','<h3>行走与观看</h3><p>按 <kbd>F</kbd> 或点「第一人称」，移动鼠标即可环顾，<kbd>W A S D</kbd> 或方向键行走。用中央准星对准展品或地面，按左键拿取或传送。按 <kbd>R</kbd> 前往下一展厅，从潮汐厅会回到星轨厅。按 <kbd>Esc</kbd> 返回展签和菜单。触屏可滑动环顾、轻点交互。走过展厅尽头中央的通道或点击目录可以换厅。</p><h3>拿起与吸附归位 / 轨环拆装</h3><p>在星轨厅拿起星衡天球仪后，原展台会亮起金色半透明轮廓；按住 <kbd>E</kbd>（或右键）移动鼠标可多轴翻转，再次点击即可平滑吸附归位。点击「轨环拆装」或按 <kbd>G</kbd>，可将外圈经纬轨环独立拆下观察并吸附装回。</p><h3>WebXR 头显操作</h3><p>支持双模手柄交互：靠近星衡天球仪或轨环按住<strong>握键（Grip）</strong>近距抓取，松手在金色虚影处自动吸附；握持时按<strong>扳机（Trigger）</strong>朗读展签；未握持时射线用于远距选择与地面传送，右摇杆支持 ±30° 舒适瞬转，展品旁自动悬浮 3D 展签。</p><button class="go" id="enterxr" disabled>检测沉浸式模式…</button>');
     const b=$('enterxr');try{if(await navigator.xr?.isSessionSupported('immersive-vr')){b.disabled=false;b.textContent='进入沉浸式展厅';b.onclick=async()=>{try{const session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});renderer.xr.setReferenceSpaceType(session.enabledFeatures?.includes('local-floor')?'local-floor':'local');await renderer.xr.setSession(session);modal.close();}catch(e){b.textContent=e.message;}};}else b.textContent='当前使用桌面模式';}catch{b.textContent='当前使用桌面模式';}};
   $('lab').onclick=async()=>{keys.clear();const {openLab}=await import('./laboratory.js');openLab(app);};
+  configureCulling(scene);
   renderer.setAnimationLoop(frame);
   if(!cfg.lazy)await Promise.all(data.rooms.map((_,i)=>store.load(i).then(r=>r.complete)));
   await change(0);$('walk').disabled=false;

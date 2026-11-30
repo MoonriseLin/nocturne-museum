@@ -114,7 +114,7 @@ async function start(){
     $('labeltoggle').textContent=show?'收起展签':'展开展签';size();}
   $('labeltoggle').onclick=()=>showLabel(quiet);
   if(query.has('bench')){
-    const bw=cfg.stress?1440:960, bh=cfg.stress?810:540;
+    const bw=cfg.benchWidth??(cfg.stress?1440:960), bh=cfg.benchHeight??(cfg.stress?810:540);
     stage.style.width=bw+'px';stage.style.height=bh+'px';
   }
   new ResizeObserver(size).observe(canvas);size();

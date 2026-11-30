@@ -5,8 +5,23 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 
+public sealed class HmdBlitPresenter : MonoBehaviour {
+    public RenderTexture source;
+    void OnRenderImage(RenderTexture src,RenderTexture dst){
+        if(source!=null)Graphics.Blit(source,dst);
+        else Graphics.Blit(src,dst);
+    }
+}
+
 public sealed class MuseumTour : MonoBehaviour {
-    Camera eye; MuseumAssets assets; GameObject hallRoot; MuseumDetail[] detail;
+    Camera eye,leftEye,rightEye,presentCam;
+    RenderTexture hmdTarget;
+    bool stereoMode,unthrottledMode;
+    int hmdWidth,hmdHeight,targetHz=-1;
+    double benchDuration=24.0;
+    string benchOutPath;
+
+    MuseumAssets assets; GameObject hallRoot; MuseumDetail[] detail;
     MuseumExhibit held,featured,selected;
     MuseumExhibit[] hallPieces;
     Transform originalParent;
@@ -19,9 +34,35 @@ public sealed class MuseumTour : MonoBehaviour {
     MuseumRecording recording;
     MuseumPulse pulses;
     NightStudy study;bool guided;float guideTime;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Bootstrap(){if(FindObjectOfType<MuseumTour>()==null)new GameObject("Museum").AddComponent<MuseumTour>();}
+
+    static bool HasArg(string[] args,string flag){
+        return Array.IndexOf(args,flag)>=0;
+    }
+    static string GetArg(string[] args,string flag){
+        int idx=Array.IndexOf(args,flag);
+        return idx>=0&&idx+1<args.Length?args[idx+1]:null;
+    }
+
     void Start(){
+        var args=Environment.GetCommandLineArgs();
+        stereoMode=HasArg(args,"-museumStereo");
+        unthrottledMode=HasArg(args,"-museumUnthrottled");
+        benchOutPath=GetArg(args,"-museumOut");
+        var durArg=GetArg(args,"-museumDuration");
+        if(!string.IsNullOrEmpty(durArg)&&double.TryParse(durArg,out double parsedDur)&&parsedDur>0)benchDuration=parsedDur;
+        var capArg=GetArg(args,"-museumCap");
+        if(!string.IsNullOrEmpty(capArg)&&int.TryParse(capArg,out int parsedCap)&&parsedCap>0)targetHz=parsedCap;
+        var resArg=GetArg(args,"-museumRes");
+        if(!string.IsNullOrEmpty(resArg)){
+            var parts=resArg.ToLowerInvariant().Split('x');
+            if(parts.Length==2&&int.TryParse(parts[0],out int rw)&&int.TryParse(parts[1],out int rh)&&rw>=320&&rh>=240){
+                hmdWidth=rw;hmdHeight=rh;
+            }
+        }
+
         if(Camera.main!=null)eye=Camera.main;else{var go=new GameObject("Museum Camera");eye=go.AddComponent<Camera>();go.tag="MainCamera";}
         eye.fieldOfView=42;eye.nearClipPlane=.04f;eye.farClipPlane=80;eye.clearFlags=CameraClearFlags.SolidColor;
         ColorUtility.TryParseHtmlString("#111b21",out Color background);eye.backgroundColor=background;
@@ -31,12 +72,77 @@ public sealed class MuseumTour : MonoBehaviour {
         var spotlight=new GameObject("Object spotlight");spotlight.transform.position=new Vector3(-1.8f,5.7f,-1.5f);
         spotlight.transform.LookAt(new Vector3(0,1.1f,0));var spot=spotlight.AddComponent<Light>();
         spot.type=LightType.Spot;spot.spotAngle=49;spot.range=16;spot.intensity=4.1f;spot.color=new Color(1,.9f,.75f);
-        QualitySettings.vSyncCount=1;QualitySettings.antiAliasing=4;QualitySettings.shadows=ShadowQuality.All;
-        Application.targetFrameRate=-1;
+
+        QualitySettings.antiAliasing=4;QualitySettings.shadows=ShadowQuality.All;
+        if(unthrottledMode){
+            QualitySettings.vSyncCount=0;
+            Application.targetFrameRate=targetHz>0?targetHz:-1;
+        }else if(targetHz>0){
+            QualitySettings.vSyncCount=0;
+            Application.targetFrameRate=targetHz;
+        }else{
+            QualitySettings.vSyncCount=1;
+            Application.targetFrameRate=-1;
+        }
+
+        ConfigureHmdSimulation();
+
         font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","Noto Sans CJK SC","PingFang SC","Arial"},16);
         pulses=new MuseumPulse();study=new NightStudy(eye,BrowsePiece);recording=new MuseumRecording();assets=new MuseumAssets();Change(0);
-        if(Array.IndexOf(Environment.GetCommandLineArgs(),"-museumBench")>=0)StartCoroutine(AutoBench());
+        if(HasArg(args,"-museumBench"))StartCoroutine(AutoBench());
     }
+
+    void ConfigureHmdSimulation(){
+        if(hmdTarget!=null){hmdTarget.Release();Destroy(hmdTarget);hmdTarget=null;}
+        if(leftEye!=null){Destroy(leftEye.gameObject);leftEye=null;}
+        if(rightEye!=null){Destroy(rightEye.gameObject);rightEye=null;}
+        if(presentCam!=null){Destroy(presentCam.gameObject);presentCam=null;}
+        eye.targetTexture=null;
+        eye.enabled=true;
+
+        bool useOffscreen=hmdWidth>0&&hmdHeight>0;
+        if(useOffscreen){
+            hmdTarget=new RenderTexture(hmdWidth,hmdHeight,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default);
+            hmdTarget.antiAliasing=Mathf.Max(1,QualitySettings.antiAliasing);
+            hmdTarget.Create();
+            var pGo=new GameObject("HMD Blit Presenter");
+            presentCam=pGo.AddComponent<Camera>();
+            presentCam.clearFlags=CameraClearFlags.Nothing;
+            presentCam.cullingMask=0;
+            presentCam.depth=100;
+            var presenter=pGo.AddComponent<HmdBlitPresenter>();
+            presenter.source=hmdTarget;
+        }
+
+        if(stereoMode){
+            leftEye=CreateEyeCamera("LeftEye",-0.032f,new Rect(0f,0f,0.5f,1f),0);
+            rightEye=CreateEyeCamera("RightEye",0.032f,new Rect(0.5f,0f,0.5f,1f),1);
+            if(useOffscreen){
+                leftEye.targetTexture=hmdTarget;
+                rightEye.targetTexture=hmdTarget;
+            }
+            eye.enabled=false;
+        }else if(useOffscreen){
+            eye.targetTexture=hmdTarget;
+        }
+    }
+
+    Camera CreateEyeCamera(string name,float offsetX,Rect viewportRect,float depth){
+        var go=new GameObject(name);
+        go.transform.SetParent(eye.transform,false);
+        go.transform.localPosition=new Vector3(offsetX,0f,0f);
+        go.transform.localRotation=Quaternion.identity;
+        var cam=go.AddComponent<Camera>();
+        cam.fieldOfView=eye.fieldOfView;
+        cam.nearClipPlane=eye.nearClipPlane;
+        cam.farClipPlane=eye.farClipPlane;
+        cam.clearFlags=eye.clearFlags;
+        cam.backgroundColor=eye.backgroundColor;
+        cam.rect=viewportRect;
+        cam.depth=depth;
+        return cam;
+    }
+
     IEnumerator AutoBench(){yield return new WaitForSecondsRealtime(1);BeginRecording();}
     static void MakeLight(string name,Vector3 from,float power,Color color,bool shadows){
         var go=new GameObject(name);go.transform.position=from;go.transform.rotation=Quaternion.LookRotation(-from);
@@ -103,6 +209,7 @@ public sealed class MuseumTour : MonoBehaviour {
     }
     void OnApplicationFocus(bool focused){if(!focused)SetFreeLook(false);}
     void OnDisable(){SetFreeLook(false);}
+    void OnDestroy(){if(hmdTarget!=null){hmdTarget.Release();Destroy(hmdTarget);}}
     void Interact(Ray ray){
         recording.InputNow();
         if(held!=null){Release();return;}
@@ -186,16 +293,23 @@ public sealed class MuseumTour : MonoBehaviour {
         if(dx!=0||dz!=0)Move(eye.transform.position+Quaternion.Euler(0,-heading*Mathf.Rad2Deg,0)*new Vector3(dx,0,dz).normalized*(2.5f*Mathf.Min(Time.unscaledDeltaTime,.08f)));
     }
     int lastPulse;
-    void BeginRecording(){SetFreeLook(false);guided=false;menu=false;showInfo=false;Change(0);lastPulse=-1;recording.Begin();}
+    void BeginRecording(){
+        SetFreeLook(false);guided=false;menu=false;showInfo=false;Change(0);lastPulse=-1;
+        int rw=hmdWidth>0?hmdWidth:Screen.width, rh=hmdHeight>0?hmdHeight:Screen.height;
+        recording.Begin(rw,rh,stereoMode,unthrottledMode,targetHz,benchDuration);
+    }
     void RunRoute(){
-        float t=Mathf.Min(23.999f,(float)recording.elapsed);int h=(int)(t/8)%3;float a=t%8;
+        float logical=Mathf.Min(23.999f,(float)(24.0*recording.elapsed/benchDuration));
+        int h=(int)(logical/8)%3;float a=logical%8;
         if(h!=hall)Change(h);
         if(a>5&&h<2)assets.GetHall(h+1);
         eye.transform.position=new Vector3(1.25f*Mathf.Sin(a*.65f),2.15f,-(6.1f-.40f*a));
         heading=.15f*Mathf.Sin(a*.85f);pitch=-.055f;PointCamera();
-        int pulse=(int)(t*2);if(pulse!=lastPulse){lastPulse=pulse;recording.InputNow();Pick(featured);}
-        if(recording.elapsed>=24){Release();status=recording.Finish();
-            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-museumBench")>=0)Application.Quit();}
+        int pulse=(int)(logical*2);if(pulse!=lastPulse){lastPulse=pulse;recording.InputNow();Pick(featured);}
+        if(recording.elapsed>=benchDuration){
+            Release();status=recording.Finish(benchOutPath);
+            if(HasArg(Environment.GetCommandLineArgs(),"-museumBench"))Application.Quit();
+        }
     }
     void LateUpdate(){if(detail==null)return;pulses.Update();var pos=eye.transform.position;
         foreach(var d in detail)d.Select(pos);
@@ -207,11 +321,11 @@ public sealed class MuseumTour : MonoBehaviour {
     void OnEnable(){StartCoroutine(EndOfFrame());}
     void Snap(){
         var rt=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
-        var oldTarget=eye.targetTexture;var oldActive=RenderTexture.active;float oldAspect=eye.aspect;
-        eye.targetTexture=rt;eye.aspect=960f/540;eye.Render();RenderTexture.active=rt;
+        var oldTarget=eye.targetTexture;var oldActive=RenderTexture.active;float oldAspect=eye.aspect;bool oldEnabled=eye.enabled;
+        eye.enabled=true;eye.targetTexture=rt;eye.aspect=960f/540;eye.Render();RenderTexture.active=rt;
         var tex=new Texture2D(960,540,TextureFormat.RGB24,false);tex.ReadPixels(new Rect(0,0,960,540),0,0);tex.Apply();
         var file=Path.Combine(Application.persistentDataPath,"native-hall"+(hall+1)+".png");File.WriteAllBytes(file,tex.EncodeToPNG());
-        eye.targetTexture=oldTarget;eye.aspect=oldAspect;RenderTexture.active=oldActive;RenderTexture.ReleaseTemporary(rt);Destroy(tex);status=file;
+        eye.targetTexture=oldTarget;eye.aspect=oldAspect;eye.enabled=oldEnabled;RenderTexture.active=oldActive;RenderTexture.ReleaseTemporary(rt);Destroy(tex);status=file;
     }
     void OnGUI(){if(assets==null||recording.running)return;
         if(font!=null)GUI.skin.font=font;
@@ -241,10 +355,13 @@ public sealed class MuseumTour : MonoBehaviour {
             }
         }
         GUILayout.EndArea();
-        if(menu){GUILayout.BeginArea(new Rect(8,showInfo?194:50,370,150),GUI.skin.box);
+        if(menu){GUILayout.BeginArea(new Rect(8,showInfo?194:50,390,190),GUI.skin.box);
             GUILayout.Label("F 第一人称 · R 切厅 · 举起后按住 E 或右键翻转 · Esc 返回");
             if(GUILayout.Button("运行 24 秒固定路线 (F9)"))BeginRecording();
-            if(GUILayout.Button("保存同视角画面 (F8)"))Snap();GUILayout.EndArea();}
+            if(GUILayout.Button("保存同视角画面 (F8)"))Snap();
+            if(GUILayout.Button(stereoMode?"关闭双目立体模拟 (Stereo)":"开启双目立体模拟 (Stereo)")){stereoMode=!stereoMode;ConfigureHmdSimulation();}
+            if(GUILayout.Button(unthrottledMode?"恢复 VSync 锁帧":"解除 VSync 测极限帧率")){unthrottledMode=!unthrottledMode;QualitySettings.vSyncCount=unthrottledMode?0:1;}
+            GUILayout.EndArea();}
         if(status.Length>0)GUI.Label(new Rect(10,Screen.height-30,Screen.width-20,28),status);
     }
 }

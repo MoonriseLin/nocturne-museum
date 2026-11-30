@@ -18,7 +18,10 @@ export function settings() {
   }));
   cfg.renderScale=cfg.resolution?.7:1;
   const dpr=Number(q.get('dpr'));
-  cfg.dpr=Number.isFinite(dpr)&&dpr>0?Math.min(dpr,3):null;
+  cfg.dpr=Number.isFinite(dpr)&&dpr>0?Math.min(dpr,4):null;
+  const bw=Number(q.get('w')), bh=Number(q.get('h'));
+  cfg.benchWidth=Number.isFinite(bw)&&bw>=320&&bw<=4096?Math.round(bw):null;
+  cfg.benchHeight=Number.isFinite(bh)&&bh>=240&&bh<=4096?Math.round(bh):null;
   cfg.stress=q.get('stress')==='1';
   return cfg;
 }

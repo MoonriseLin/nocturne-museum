@@ -13,9 +13,11 @@ using UnityEngine.Profiling;
 }
 [Serializable] public class NativeResults {
     public string exhibition="nocturne-21",platform,unity,cpuName,gpuName,graphicsApi;
-    public int width,height;
+    public int width,height,windowWidth,windowHeight,targetHz;
+    public bool stereo,unthrottled;
+    public double duration_s=24;
     public double first_ms;
-    public List<NativeFrame> frames=new List<NativeFrame>(1800);
+    public List<NativeFrame> frames=new List<NativeFrame>(4096);
     public List<NativeHallTime> switches=new List<NativeHallTime>();
 }
 public sealed class MuseumRecording {
@@ -27,11 +29,19 @@ public sealed class MuseumRecording {
     FrameTiming[] timing=new FrameTiming[1];
     ulong lastTimestamp;
     public double elapsed {get{return Time.realtimeSinceStartupAsDouble-start;}}
-    public void Begin() {
+    public void Begin(int renderWidth,int renderHeight,bool stereo,bool unthrottled,int targetHz,double durationSec) {
         start=Time.realtimeSinceStartupAsDouble;previous=start;lastTimestamp=0;running=true;input=-1;
         pendingHall=-1;
-        result=new NativeResults {platform=Application.platform.ToString(),unity=Application.unityVersion,cpuName=SystemInfo.processorType,
-            gpuName=SystemInfo.graphicsDeviceName,graphicsApi=SystemInfo.graphicsDeviceType.ToString(),width=Screen.width,height=Screen.height,first_ms=first};
+        result=new NativeResults {
+            platform=Application.platform.ToString(),unity=Application.unityVersion,
+            cpuName=SystemInfo.processorType,gpuName=SystemInfo.graphicsDeviceName,
+            graphicsApi=SystemInfo.graphicsDeviceType.ToString(),
+            width=renderWidth>0?renderWidth:Screen.width,
+            height=renderHeight>0?renderHeight:Screen.height,
+            windowWidth=Screen.width,windowHeight=Screen.height,
+            stereo=stereo,unthrottled=unthrottled,targetHz=targetHz,
+            duration_s=durationSec,first_ms=first
+        };
     }
     public void OnHall(int hall,double requested){pendingHall=hall;request=requested;}
     public void InputNow(){input=Time.realtimeSinceStartupAsDouble;}
@@ -60,10 +70,18 @@ public sealed class MuseumRecording {
         }
         input=-1;
     }
-    public string Finish(){
+    public string Finish(string customPath=null){
         running=false;
-        var file=Path.Combine(Application.persistentDataPath,"native-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")+".json");
-        File.WriteAllText(file,JsonUtility.ToJson(result));Debug.Log("Museum measurements: "+file);
+        string file;
+        if(!string.IsNullOrEmpty(customPath)){
+            file=Path.GetFullPath(customPath);
+            var dir=Path.GetDirectoryName(file);
+            if(!string.IsNullOrEmpty(dir))Directory.CreateDirectory(dir);
+        }else{
+            file=Path.Combine(Application.persistentDataPath,"native-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff")+".json");
+        }
+        File.WriteAllText(file,JsonUtility.ToJson(result));
+        Debug.Log("Museum measurements: "+file);
         return file;
     }
 }

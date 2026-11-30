@@ -578,9 +578,9 @@ f"""### 4.4 固定路线与终态画质
 
 详见[四档网络对照](../results/via/{FIGURES[0]})、[入镜覆盖率](../results/via/{FIGURES[1]})、[同时间戳画面](../results/via/{FIGURES[3]})及[原始结果索引](../results/via/summary.csv)。
 """
-    stem = "VIA视野感知加载优化报告"
+    stem = "加载优化-VIA性能报告"
     (DOCS/f"{stem}.md").write_text("\n---\n\n".join(pages),encoding="utf-8")
-    (DOCS/"小组总报告增补-VIA优化章节.md").write_text(supplement,encoding="utf-8")
+    (DOCS/"加载优化-总报告增补章节.md").write_text(supplement,encoding="utf-8")
     style = """
 @page{size:A4;margin:15mm 17mm}
 *{box-sizing:border-box}

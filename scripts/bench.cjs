@@ -1,6 +1,6 @@
 // Install playwright-core 1.48.2. Point EDGE or CHROME at a Chromium browser.
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
-const {chromium}=require(process.env.PLAYWRIGHT || 'playwright-core');
+const {launchChromium}=require('./chromium.cjs');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'results');
 const mode=process.argv[2]||'record';
 const cpuThrottle=Number(process.env.CPU_THROTTLE||1);
@@ -12,10 +12,9 @@ const presets={base:'preset=base',full:'preset=opt',instances:'instances=0',lod:
 const base=process.env.MUSEUM_URL||'http://127.0.0.1:8025/';
 const sleep=t=>new Promise(r=>setTimeout(r,t));
 async function main(){
-  const launchArgs=['--use-gl=angle','--use-angle=gl','--enable-precise-memory-info','--disable-background-timer-throttling'];
+  const launchArgs=['--enable-precise-memory-info','--disable-background-timer-throttling'];
   if(unthrottledFps)launchArgs.push('--disable-frame-rate-limit','--disable-gpu-vsync');
-  const browser=await chromium.launch({executablePath:process.env.EDGE||process.env.CHROME||'/usr/bin/microsoft-edge',
-    headless:true,args:launchArgs});
+  const browser=await launchChromium(launchArgs);
   try{
     async function visit(query,bench){
       const context=await browser.newContext({viewport:{width:1440,height:960},deviceScaleFactor:1});
@@ -44,7 +43,8 @@ async function main(){
       return;
     }
     if(['art','portraits','check'].includes(mode)){
-      const {context,page}=await visit('preset=opt',false);
+      const via=process.env.VIA||'1';
+      const {context,page}=await visit('preset=opt&via='+via,false);
       if(mode==='portraits'){
         for(let i=0;i<3;i++)for(const photo of await page.evaluate(i=>museum.portraits(i),i))
           fs.writeFileSync(path.join(root,'web/assets',photo.model+'-object.jpg'),Buffer.from(photo.image.split(',')[1],'base64'));
@@ -67,8 +67,12 @@ async function main(){
         check((await page.evaluate(()=>museum.state().position)).some((x,i)=>Math.abs(x-before[i])>.1),'teleport');
         await page.locator('.room').nth(2).click();await page.waitForFunction(()=>museum.state().hall===2);
         await page.locator('#guide').click();check(await page.locator('#modal').isVisible(),'guide');
-        await page.locator('#close').click();await page.locator('#lab').click();await page.locator('[data-tab=config]').click();await page.locator('#base').click();await page.locator('#apply').click();
+        await page.locator('#close').click();await page.locator('#lab').click();await page.locator('[data-tab=config]').click();
+        const viaFlag=page.getByRole('checkbox',{name:'VIA 视野感知加载'});
+        check(await viaFlag.isChecked()===(via==='1'),'VIA switch state');
+        await page.locator('#base').click();await viaFlag.setChecked(via==='0');await page.locator('#apply').click();
         await page.waitForFunction(()=>window.museum?.ready);check(!await page.evaluate(()=>museum.cfg.instances),'apply preset');
+        check(await page.evaluate(()=>museum.cfg.via&&museum.via.enabled)===(via==='0'),'apply VIA switch');
         await page.setViewportSize({width:375,height:812});check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile width');
         console.log('PASS · 抓取 / 放回 / 键盘移动 / 地面传送 / 切厅 / 指南 / 优化开关 / 窄屏');
       }
@@ -88,7 +92,7 @@ async function main(){
     for(let rep=1;rep<=Number(process.env.REPS||3);rep++){
       const order=rep===2?[...names].reverse():rep===3?names.slice(4).concat(names.slice(0,4)):names;
       for(const name of order){
-        const {page,context}=await visit(presets[name],true);
+        const {page,context}=await visit(presets[name]+'&via=0',true);
         try{
           await page.evaluate(()=>museum.snap(0));
           if(rep===1&&['base','full'].includes(name)){
@@ -97,7 +101,7 @@ async function main(){
             }
             // Screenshots preload the galleries. Use a fresh context for the timed trial.
             await context.close();
-            const fresh=await visit(presets[name],true);try{await record(fresh.page,name,rep);}finally{await fresh.context.close();}
+            const fresh=await visit(presets[name]+'&via=0',true);try{await record(fresh.page,name,rep);}finally{await fresh.context.close();}
           }else await record(page,name,rep);
         }finally{await context.close();}
       }

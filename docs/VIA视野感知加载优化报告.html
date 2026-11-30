@@ -1,0 +1,567 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>VIA视野感知加载优化报告</title><style>
+@page{size:A4;margin:15mm 17mm}
+*{box-sizing:border-box}
+body{font:10.5pt/1.58 'PingFang SC','Hiragino Sans GB','Noto Sans CJK SC',sans-serif;color:#2c3028;margin:0}
+article{break-after:page}article:last-child{break-after:auto}
+h1,h2,h3{line-height:1.32;color:#33483e;break-after:avoid}
+h1{font:600 22pt/1.33 'Songti SC',serif;margin:10px 0 12px;text-wrap:balance}
+h2{font-size:17pt;border-bottom:1px solid #a18563;margin:13px 0 10px;padding-bottom:5px}
+h3{font-size:13.5pt;margin:12px 0 6px}
+p,li{margin:5px 0}ul{padding-left:22px;margin:5px 0 9px}
+table{width:100%;border-collapse:collapse;font-size:9.2pt;margin:8px 0 11px;break-inside:avoid}
+th,td{padding:4px 5px;border-bottom:1px solid #ded8cb;text-align:right}
+th:first-child,td:first-child{text-align:left}th{background:#ece9df;font-weight:600}
+img{width:100%;height:auto;display:block;object-fit:contain;margin:8px auto 0}
+img[src$="fig4-timeline-screenshots.jpg"]{max-height:132mm}
+p:has(img){break-inside:avoid;break-after:avoid}
+em{font-style:normal;color:#536559;font-size:9pt}
+a{color:#2c6858;text-decoration:none}code{font:8.5pt Menlo,monospace;overflow-wrap:anywhere}
+pre{background:#f1f4ee;border:1px solid #dce6de;padding:7px 10px;font-size:8.5pt;line-height:1.22;break-inside:avoid;margin:6px 0}
+pre code{font-size:inherit}
+small{display:block;color:#796b55;font-size:8.2pt;letter-spacing:.08em;border-bottom:1px solid #e3dccd;padding-bottom:5px;margin-bottom:8px}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media print{article:last-child{font-size:10pt;line-height:1.43}article:last-child th,article:last-child td{padding-block:3px}article:last-child li{margin:3px 0}}
+@media screen{body{max-width:900px;margin:26px auto;padding:0 24px}article{margin-bottom:40px}}
+</style></head><body><article><small>夜航藏室　 /　 第 25 组　 /　 01</small><h1>《夜航藏室》WebXR VIA 视野感知加载优化报告</h1>
+<p>第 25 组 · macOS 桌面浏览器实验 · 2026 年 11 月 27 日</p>
+<h2>执行摘要</h2>
+<p>本实验比较原有展厅批量加载与 VIA 逐件流式加载。在相同九项优化下，只切换第十项开关 <code>via</code>，观察入口画面和整厅何时就绪。</p>
+<ul>
+<li>星轨厅默认入口、10 Mbps 下，视野内低模完整时间由 2.551 秒变为 2.252 秒，缩短 11.7%。视野内高模完整时间由 5.198 秒变为 3.683 秒，缩短 29.2%。</li>
+<li>Fast 3G 下，视野内高模完整时间由 29.909 秒变为 19.843 秒，缩短 33.7%。10 Mbps 下，整厅完全就绪时间由 5.198 秒变为 5.529 秒，延长 6.4%。</li>
+<li>10 Mbps 下，窄视角视野内高模完整时间由 5.185 秒变为 2.425 秒，缩短 53.2%。广角下由 5.199 秒变为 5.033 秒，缩短 3.2%。</li>
+<li>24 秒固定路线中，平均 FPS 的三轮中位数为 60.00 / 60.00，CPU 为 1.278 / 1.306 ms/帧，GPU 为 3.586 / 3.587 ms/帧。三个机位逐像素一致，支持终态画质无损。</li>
+</ul>
+<h2>一、优化背景与加载瓶颈</h2>
+<p>第 25 组课程作业要求测量按需加载、预取和 Worker 解码等处理对 WebXR 的影响。VIA 论文指出，几何与纹理的请求顺序会增加初始视窗等待，因而优先请求视野内物体及其依赖。本项目将这一方法用于已有独立几何文件的三间展厅。<a href="https://doi.org/10.1145/3485444.3487641">Slocum、Huang、Chen，Web3D 2021</a></p>
+<p>星轨厅、青花厅和潮汐厅各有七件展品。原 <code>GalleryStore</code> 低模阶段须等七件低模、展厅贴图、壁画和石材纹理，才挂载整厅。随后按清单请求七件高模，再一次性替换。视野外的资源由此占用眼前展品的等候时间。下表按默认入口视锥分类，字节来自本机 QMS1 文件。</p>
+<table>
+<thead>
+<tr>
+<th>展厅</th>
+<th>视野内 / 外（件）</th>
+<th>低模内 / 外（KiB，入镜占比）</th>
+<th>高模内 / 外（KiB，入镜占比）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>星轨厅</td>
+<td>4 / 3</td>
+<td>240.8 / 172.4（58.3%）</td>
+<td>1640.2 / 1472.0（52.7%）</td>
+</tr>
+<tr>
+<td>青花厅</td>
+<td>4 / 3</td>
+<td>127.7 / 71.7（64.0%）</td>
+<td>1517.3 / 704.1（68.3%）</td>
+</tr>
+<tr>
+<td>潮汐厅</td>
+<td>4 / 3</td>
+<td>111.6 / 114.9（49.3%）</td>
+<td>1037.0 / 1033.8（50.1%）</td>
+</tr>
+</tbody>
+</table>
+</article><article><small>夜航藏室　 /　 第 25 组　 /　 02</small><h2>二、VIA 优化方案与工程实现</h2>
+<p><strong>加载流程。</strong> 读取 QMS1 的 min 与 span，求低高模局部边界并集 → 将八个顶点按缩放、绕 Y 轴旋转和平移转换到世界坐标 → 视锥与包围盒相交，组内依照视线夹角和距离排序 → 受控并发请求 → 几何与展品贴图就绪后逐件挂载 → 主帧渲染提交后为该厅记账。</p>
+<p>队列并发上限为 3，每层完成后进入下一层。五级顺序为 <strong>0 共享展品纹理 → 1 入镜低模 → 2 入镜高模 → 3 出镜低模、壁画及石材 → 4 出镜高模</strong>。建筑和壁画先用基础色渲染，再更新贴图。</p>
+<p><strong>星轨厅默认入口的实测排序。</strong></p>
+<table>
+<thead>
+<tr>
+<th>排序</th>
+<th>展品</th>
+<th>入镜</th>
+<th>偏离视线</th>
+<th>低模（KiB）</th>
+<th>高模（KiB）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>A-01</td>
+<td>是</td>
+<td>2.95°</td>
+<td>111.6</td>
+<td>572.5</td>
+</tr>
+<tr>
+<td>2</td>
+<td>A-02</td>
+<td>是</td>
+<td>11.73°</td>
+<td>54.4</td>
+<td>394.4</td>
+</tr>
+<tr>
+<td>3</td>
+<td>A-04</td>
+<td>是</td>
+<td>30.45°</td>
+<td>60.5</td>
+<td>572.5</td>
+</tr>
+<tr>
+<td>4</td>
+<td>A-03</td>
+<td>是</td>
+<td>36.26°</td>
+<td>14.3</td>
+<td>100.8</td>
+</tr>
+<tr>
+<td>5</td>
+<td>A-05</td>
+<td>否</td>
+<td>52.52°</td>
+<td>80.7</td>
+<td>690.4</td>
+</tr>
+<tr>
+<td>6</td>
+<td>A-06</td>
+<td>否</td>
+<td>61.96°</td>
+<td>48.3</td>
+<td>437.9</td>
+</tr>
+<tr>
+<td>7</td>
+<td>A-07</td>
+<td>否</td>
+<td>95.45°</td>
+<td>43.4</td>
+<td>343.7</td>
+</tr>
+</tbody>
+</table>
+<p><strong>接入模板。</strong> <code>rankExhibits</code> 使用 <code>camera.projectionMatrix × camera.matrixWorldInverse</code> 构造 Three.js 视锥，用 <code>intersectsBox</code> 判定入镜，并按 <code>(inView 降序, angleDeg 升序, dist 升序)</code> 排序。每件展品分别提交低模和高模任务，馆内贴图与下载层共用已有 API。</p>
+<pre><code class="language-js">import { rankExhibits, PriorityQueue } from &quot;./via.js&quot;;
+
+export async function streamHall(room, camera, roomBounds, exhibits, lowModels,
+    { assignSharedTexture, fetchGeometry, installHighLOD, updateMural, updateStone }) {
+  const { ordered } = rankExhibits(room, camera, roomBounds);
+  const queue = new PriorityQueue(3);
+  queue.add(0, assignSharedTexture);
+  for (const { variant, inView } of ordered) {
+    queue.add(inView ? 1 : 3, async () =&gt; {
+      const mesh = exhibits[variant].lo;
+      mesh.geometry = lowModels[variant] = await fetchGeometry(variant, &quot;lo&quot;);
+      mesh.visible = true;
+    });
+    queue.add(inView ? 2 : 4, async () =&gt; {
+      installHighLOD(variant, await fetchGeometry(variant, &quot;hi&quot;));
+    });
+  }
+  queue.add(3, updateMural);
+  queue.add(3, updateStone);
+  await queue.run();
+}
+</code></pre>
+<p>可复用实现见 <a href="../web/src/via.js">排序与优先级队列</a> 和 <a href="../web/src/gallery.js">逐件挂载</a>。观察台等调用方继续等待完整的 <code>complete</code> Promise，低模数组按 variant 填充。</p>
+</article><article><small>夜航藏室　 /　 第 25 组　 /　 03</small><h2>三、实验设计与测量口径</h2>
+<p><strong>机器和浏览器。</strong> macOS 27.2.1 · Mac16,12 · Apple M4。Chrome 158.0.8127.37，Playwright Core 1.48.2，Node.js v25.8.1。实测 WebGL2 渲染器为 <code>ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)</code>。浏览器视口 1440 × 960，画布 960 × 540，像素倍率 1。CDP 节流应用于本机 HTTP 环回服务。</p>
+<table>
+<thead>
+<tr>
+<th>网络</th>
+<th>下行</th>
+<th>上行</th>
+<th>CDP 附加延迟</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fast 3G</td>
+<td>1.6 Mbps</td>
+<td>0.75 Mbps</td>
+<td>150 ms</td>
+</tr>
+<tr>
+<td>10 Mbps</td>
+<td>10 Mbps</td>
+<td>5 Mbps</td>
+<td>60 ms</td>
+</tr>
+<tr>
+<td>30 Mbps</td>
+<td>30 Mbps</td>
+<td>15 Mbps</td>
+<td>30 ms</td>
+</tr>
+<tr>
+<td>Local</td>
+<td>不限速</td>
+<td>不限速</td>
+<td>0 ms</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>相机预设</th>
+<th>相机世界坐标 x, y, z（米）</th>
+<th>偏航 / 俯仰（弧度）</th>
+<th>垂直 FOV</th>
+<th>入镜</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>窄视角 / narrow</td>
+<td>2.8, 2.15, 5.2</td>
+<td>-1.17 / -0.28</td>
+<td>42°</td>
+<td>1 / 7</td>
+</tr>
+<tr>
+<td>默认入口 / default</td>
+<td>1.75, 2.15, 4.72</td>
+<td>0.354 / -0.055</td>
+<td>42°</td>
+<td>4 / 7</td>
+</tr>
+<tr>
+<td>广角 / wide</td>
+<td>0, 2.6, 8.4</td>
+<td>0 / -0.12</td>
+<td>68°</td>
+<td>7 / 7</td>
+</tr>
+</tbody>
+</table>
+<p>需要复查其他机位时，可用 <code>?view=custom&amp;camera=x,y,z,yaw,pitch,fov</code>，角度单位同上表。</p>
+<p><strong>重复设计。</strong> 四档网络测星轨厅，10 Mbps 下补测另外两厅与两种入口机位。每组每方案三次，按 C→V、V→C、C→V 交替。星轨厅 10 Mbps 默认入口在三张汇总表中共用，共 48 次独立冷启动。每次建新浏览器上下文，并以 CDP 禁用 HTTP 缓存。系统文件缓存和驱动缓存可跨上下文保留。另记录 12 张同目标时刻截图、三厅终态截图和六轮 24 秒固定路线。</p>
+<p><strong>三项加载指标。</strong></p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>帧提交判定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>inview_lo_complete_ms</code></td>
+<td>初始视锥内最后一件低模及其展品纹理已进入主场景提交帧</td>
+</tr>
+<tr>
+<td><code>inview_hi_complete_ms</code></td>
+<td>初始视锥内最后一件高模已安装并进入主场景提交帧，保留距离 LOD</td>
+</tr>
+<tr>
+<td><code>hall_complete_ms</code></td>
+<td>七件高低模、共享展品纹理、壁画和石材都已就绪后的首个提交帧</td>
+</tr>
+</tbody>
+</table>
+<p>在 <code>renderer.render()</code> 返回后记录 <code>performance.now()</code>，保留从切厅请求起算的值与页面导航起算的 <code>abs_*</code>。报告冷启动一律用 <code>abs_*</code>，截止事件为浏览器渲染提交，显示扫描时刻未纳入测量。初始入镜是包围盒相交，遮挡与逐像素可见性留给渲染器。</p>
+<p><strong>帧时间与画质。</strong> FPS 为平均帧间隔的倒数。1% 和 0.1% low 用最慢对应比例帧的平均间隔换算。CPU 指主线程更新和提交时间，GPU 采用异步计时查询。记录每帧绘制调用、三角形数和末帧 Chrome JS 堆。RGB 的 MAE 为 0–255 通道绝对误差均值，PSNR 以 255 为峰值计算，MSE 为零时记为 ∞。</p>
+</article><article><small>夜航藏室　 /　 第 25 组　 /　 04</small><h2>四、实验结果与分析</h2>
+<h3>4.1 多网速与三厅对照</h3>
+<p>表中时间为自导航起算的三轮中位数，单位为秒。C 为 Control，V 为 VIA。缩短率为 <code>(C − V) / C</code>，负值表示用时增加。</p>
+<table>
+<thead>
+<tr>
+<th>条件</th>
+<th>低模 C</th>
+<th>低模 V</th>
+<th>高模 C</th>
+<th>高模 V</th>
+<th>整厅 C</th>
+<th>整厅 V</th>
+<th>高模缩短</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fast 3G</td>
+<td>13.444</td>
+<td>11.277</td>
+<td>29.909</td>
+<td>19.843</td>
+<td>29.909</td>
+<td>30.526</td>
+<td>+33.7%</td>
+</tr>
+<tr>
+<td>10 Mbps</td>
+<td>2.551</td>
+<td>2.252</td>
+<td>5.198</td>
+<td>3.683</td>
+<td>5.198</td>
+<td>5.529</td>
+<td>+29.2%</td>
+</tr>
+<tr>
+<td>30 Mbps</td>
+<td>1.040</td>
+<td>0.933</td>
+<td>1.908</td>
+<td>1.423</td>
+<td>1.908</td>
+<td>2.087</td>
+<td>+25.4%</td>
+</tr>
+<tr>
+<td>Local</td>
+<td>0.171</td>
+<td>0.158</td>
+<td>0.188</td>
+<td>0.158</td>
+<td>0.188</td>
+<td>0.194</td>
+<td>+15.9%</td>
+</tr>
+</tbody>
+</table>
+<p><img src="../results/via/fig1-network-comparison.png" alt="星轨厅默认入口的四档网络中位数。误差线为三轮最小值至最大值。左图浅色对应低模，深色对应高模。" /></p>
+<p><em>图 1　星轨厅默认入口的四档网络中位数。误差线为三轮最小值至最大值。左图浅色对应低模，深色对应高模。</em></p>
+<p>10 Mbps 下，首厅整厅就绪时间由 5.198 秒变为 5.529 秒，延长 6.4%。VIA 将视野外几何和环境贴图向后调度，眼前展品与整厅完工时间随之分离。两组都加载同一份包围盒。展厅目录随场景挂载，VIA 因而也会较早请求展品肖像。</p>
+<p><strong>10 Mbps 下三个独立冷启动展厅。</strong></p>
+<table>
+<thead>
+<tr>
+<th>条件</th>
+<th>低模 C</th>
+<th>低模 V</th>
+<th>高模 C</th>
+<th>高模 V</th>
+<th>整厅 C</th>
+<th>整厅 V</th>
+<th>高模缩短</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>星轨厅</td>
+<td>2.551</td>
+<td>2.252</td>
+<td>5.198</td>
+<td>3.683</td>
+<td>5.198</td>
+<td>5.529</td>
+<td>+29.2%</td>
+</tr>
+<tr>
+<td>青花厅</td>
+<td>2.321</td>
+<td>2.155</td>
+<td>4.245</td>
+<td>3.482</td>
+<td>4.245</td>
+<td>4.589</td>
+<td>+18.0%</td>
+</tr>
+<tr>
+<td>潮汐厅</td>
+<td>2.469</td>
+<td>2.161</td>
+<td>4.252</td>
+<td>3.095</td>
+<td>4.252</td>
+<td>4.562</td>
+<td>+27.2%</td>
+</tr>
+</tbody>
+</table>
+<p>三厅共享默认相机、同一浏览器与相同节流参数。各厅高模文件大小与入镜资源占比不同，缩短率按各厅各自的 Control 计算。</p>
+</article><article><small>夜航藏室　 /　 第 25 组　 /　 05</small><h3>4.2 渐进加载与同时间戳画面</h3>
+<p><img src="../results/via/fig3-progressive-curve.png" alt="星轨厅默认入口，10 Mbps。按各轮第 k 件入镜展品提交时间的中位数绘制阶梯。" /></p>
+<p><em>图 3　星轨厅默认入口，10 Mbps。按各轮第 k 件入镜展品提交时间的中位数绘制阶梯。</em></p>
+<p>低模和高模分别计算完成率，分母均为初始入镜的四件展品。Control 在每一层共用批量屏障，VIA 随逐件提交形成阶梯。若多个提交落在同一帧，阶梯会合并。</p>
+<p><img src="../results/via/fig4-timeline-screenshots.jpg" alt="星轨厅默认入口，Fast 3G。从两档截图实验中选取终态齐全且中间进度差异较大的一组。" /></p>
+<p><em>图 4　星轨厅默认入口，Fast 3G。从两档截图实验中选取终态齐全且中间进度差异较大的一组。</em></p>
+<p>第一行低模进度为 0/4 对 4/4。第二行高模进度为 0/4 对 4/4。第三行高模进度为 4/4 对 4/4。截图请求与返回时刻见 <a href="../results/via/summary.csv">原始数据汇总</a>。</p>
+</article><article><small>夜航藏室　 /　 第 25 组　 /　 06</small><h3>4.3 起始视角敏感性</h3>
+<table>
+<thead>
+<tr>
+<th>条件</th>
+<th>低模 C</th>
+<th>低模 V</th>
+<th>高模 C</th>
+<th>高模 V</th>
+<th>整厅 C</th>
+<th>整厅 V</th>
+<th>高模缩短</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>窄视角</td>
+<td>2.522</td>
+<td>2.087</td>
+<td>5.185</td>
+<td>2.425</td>
+<td>5.185</td>
+<td>5.490</td>
+<td>+53.2%</td>
+</tr>
+<tr>
+<td>默认入口</td>
+<td>2.551</td>
+<td>2.252</td>
+<td>5.198</td>
+<td>3.683</td>
+<td>5.198</td>
+<td>5.529</td>
+<td>+29.2%</td>
+</tr>
+<tr>
+<td>广角</td>
+<td>2.551</td>
+<td>2.401</td>
+<td>5.199</td>
+<td>5.033</td>
+<td>5.199</td>
+<td>5.418</td>
+<td>+3.2%</td>
+</tr>
+</tbody>
+</table>
+<p><img src="../results/via/fig2-viewpoint-sensitivity.png" alt="星轨厅 10 Mbps 的三种入口机位。标注为入镜件数和低、高模字节占比，误差线为三轮范围。" /></p>
+<p><em>图 2　星轨厅 10 Mbps 的三种入口机位。标注为入镜件数和低、高模字节占比，误差线为三轮范围。</em></p>
+<p>窄视角将清单后段的 A-07 单独放入视锥。高模完整时间由 5.185 秒变为 2.425 秒，缩短 53.2%。广角有七件入镜，高模完整时间由 5.199 秒变为 5.033 秒，缩短 3.2%。此时所有高模都进入视野内层，收益只可能来自任务启动方式、装载屏障和环境贴图的调度差异。</p>
+<p><strong>截图采样窗口（秒）。</strong> 浏览器通过 Canvas 的可见区域采集，HUD 已隐藏。左右使用同一个页面导航目标时刻。下列区间记录 Chromium 截图调用前后取样时间，图中的完成件数按区间起点已确认的提交计算。</p>
+<table>
+<thead>
+<tr>
+<th>时点</th>
+<th>目标时间</th>
+<th>Control 采集区间</th>
+<th>VIA 采集区间</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>t1</td>
+<td>12.360</td>
+<td>12.383–12.425</td>
+<td>12.393–12.492</td>
+</tr>
+<tr>
+<td>t2</td>
+<td>24.876</td>
+<td>24.887–25.016</td>
+<td>24.899–25.024</td>
+</tr>
+<tr>
+<td>t3</td>
+<td>31.926</td>
+<td>31.938–32.062</td>
+<td>31.949–32.098</td>
+</tr>
+</tbody>
+</table>
+<h3>本机环回条件</h3>
+<p>Local 下高模完整时间由 0.188 秒变为 0.158 秒，缩短 15.9%，整厅就绪时间由 0.188 秒变为 0.194 秒，延长 3.4%。传输成本降低时，GPU 上传、纹理转码、分层队列的等待及本机调度波动在总时间中所占比例更高。三次观测只描述本机条件。</p>
+</article><article><small>夜航藏室　 /　 第 25 组　 /　 07</small><h3>4.4 固定路线与终态画质</h3>
+<p>下面为各三次 24 秒路线的中位数，括号内为最小值至最大值。两组均穿过三厅并按原路线触发拿取和放回。</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>Control</th>
+<th>VIA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>平均 FPS</td>
+<td>60.00（60.00–60.00）</td>
+<td>60.00（60.00–60.00）</td>
+</tr>
+<tr>
+<td>1% low（FPS）</td>
+<td>59.52（59.52–59.52）</td>
+<td>59.52（59.52–59.52）</td>
+</tr>
+<tr>
+<td>0.1% low（FPS）</td>
+<td>59.52（59.52–59.52）</td>
+<td>59.52（59.52–59.52）</td>
+</tr>
+<tr>
+<td>CPU 更新及提交（ms/帧）</td>
+<td>1.278（1.175–1.428）</td>
+<td>1.306（1.250–1.381）</td>
+</tr>
+<tr>
+<td>GPU 查询（ms/帧）</td>
+<td>3.586（3.464–3.670）</td>
+<td>3.587（3.570–3.787）</td>
+</tr>
+<tr>
+<td>绘制调用 / 帧</td>
+<td>14.82（14.82–14.82）</td>
+<td>14.82（14.82–14.82）</td>
+</tr>
+<tr>
+<td>三角形 / 帧</td>
+<td>50,401（50,401–50,407）</td>
+<td>50,401（50,401–50,401）</td>
+</tr>
+<tr>
+<td>末帧 JS 堆（MiB）</td>
+<td>30.21（28.55–30.29）</td>
+<td>30.25（29.28–30.85）</td>
+</tr>
+</tbody>
+</table>
+<p>固定路线的平均 FPS、低帧和绘制工作量在报告精度下持平。0.1% low 中位数为 59.52 / 59.52 FPS。三轮样本用于描述运行时波动，无法建立各项指标的等效性。 调度器的排序发生在请求展厅时，加载遥测在该厅完成后结束。稳定帧继续使用原渲染路径，帧间差异仍包含切厅、交互、GPU 查询和本机调度。</p>
+<p><strong>三厅默认机位的 960 × 540 终态 PNG。</strong> 三个机位逐像素一致，支持终态画质无损。</p>
+<table>
+<thead>
+<tr>
+<th>展厅</th>
+<th>RGB MAE</th>
+<th>PSNR（dB）</th>
+<th>不同像素</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>星轨厅</td>
+<td>0.000000</td>
+<td>∞</td>
+<td>0</td>
+</tr>
+<tr>
+<td>青花厅</td>
+<td>0.000000</td>
+<td>∞</td>
+<td>0</td>
+</tr>
+<tr>
+<td>潮汐厅</td>
+<td>0.000000</td>
+<td>∞</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<h2>五、适用条件、局限性与权衡</h2>
+<ul>
+<li><strong>初始视角。</strong> 广角覆盖全部展品，排序只改变组内先后次序和共享贴图调度。起始取景和入镜字节占比必须与时间收益一起报告。</li>
+<li><strong>LOD 与共享贴图。</strong> 同一厅的展品共用一张 KTX2 纹理，展品须等其着色依赖。固定机位的高模指标表示高模已装入可提交场景，距离约 8 米外的展品仍可能按原 LOD 规则提交低模。后续可根据距离决定远处高模的请求时机。</li>
+<li><strong>运行环境。</strong> 本实验采用本机 HTTP/1.1 与浏览器节流。公网抖动、HTTP/2 多路复用、头显双目及用户转头尚需独立测量。未来可将转头重排与取消请求放在同一实验设计中。</li>
+</ul>
+<h2>六、WebXR VIA 开发最佳实践</h2>
+<ul>
+<li>[ ] 从同一几何源和运行时变换生成包围盒，按展品记录文件字节。</li>
+<li>[ ] 在首帧前更新相机世界矩阵，复核视锥覆盖率和宽高比。</li>
+<li>[ ] 给共享纹理、视野内外低高模分层，限制同一层并发。</li>
+<li>[ ] 几何与纹理齐备后再显示展品，保留可等待的整厅完成接口。</li>
+<li>[ ] 用提交帧记录低模、高模和整厅时间，同时保留导航与切厅口径。</li>
+<li>[ ] 用冷上下文、交替顺序和实际截图重复评测，记录渲染器与纹理回退。</li>
+<li>[ ] 对照终态 RGB、固定路线和断网包，复查可交互性与画质。</li>
+</ul>
+<p>复现可使用<a href="../scripts/bench_via.cjs">冷启动与运行时采样</a> · <a href="../scripts/report_via.py">图表和报告生成</a> · <a href="../results/via/summary.csv">CSV 与原始文件索引</a></p>
+</article></body></html>

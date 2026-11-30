@@ -5,7 +5,7 @@ export const renderFlags = {
 export const flags = {
   ...renderFlags,
   lazy:"展厅按需加载", prefetch:"靠近通道预取", worker:"Worker 解码模型", pool:"交互对象池", reuse:"复用帧内向量",
-  stereo:"双目立体渲染模拟"
+  via:"VIA 视野感知加载", stereo:"双目立体渲染模拟"
 };
 export function settings() {
   const q=new URLSearchParams(location.search);
@@ -52,7 +52,7 @@ export function summarize(frames) {
     frames: dtRaw.length,
     fps: ftMean ? 1000 / ftMean : null,
     fps_median: percentile(fpsList, 0.5),
-    fps_p90: percentile(fpsList, 0.10), // 90% of frames achieved at least this FPS (WebXRIT Table 1 definition)
+    fps_p90: percentile(fpsList, 0.10),
     low1: slow(0.01),
     low01: slow(0.001),
     ft_mean_ms: ftMean,

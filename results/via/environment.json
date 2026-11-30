@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-27T09:57:19.770Z",
+  "platform": "darwin",
+  "arch": "arm64",
+  "osRelease": "27.2.0",
+  "hardware": {
+    "hw.model": "Mac16,12",
+    "machdep.cpu.brand_string": "Apple M4",
+    "kern.osproductversion": "27.2.1"
+  },
+  "node": "v25.8.1",
+  "chrome": "158.0.8127.37",
+  "playwright": "1.48.2",
+  "viewport": {
+    "width": 1440,
+    "height": 960
+  },
+  "deviceScaleFactor": 1,
+  "base": "http://127.0.0.1:8025/",
+  "networks": {
+    "fast3g": {
+      "label": "Fast 3G",
+      "down": 200000,
+      "up": 93750,
+      "latency": 150
+    },
+    "10mbps": {
+      "label": "10 Mbps",
+      "down": 1250000,
+      "up": 625000,
+      "latency": 60
+    },
+    "30mbps": {
+      "label": "30 Mbps",
+      "down": 3750000,
+      "up": 1875000,
+      "latency": 30
+    },
+    "local": {
+      "label": "Local",
+      "down": -1,
+      "up": -1,
+      "latency": 0
+    }
+  }
+}

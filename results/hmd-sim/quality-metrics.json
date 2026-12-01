@@ -1,0 +1,26 @@
+{
+  "hall1": {
+    "title": "第一厅 · 天文仪器厅（星衡天球仪）",
+    "unity_before_vs_after_psnr_db": 33.39,
+    "unity_before_vs_after_ssim": 0.9742,
+    "web_mean_luma": 71.92,
+    "unity_before_mean_luma": 88.73,
+    "unity_after_mean_luma": 88.58
+  },
+  "hall2": {
+    "title": "第二厅 · 青花瓷器厅（青花星象瓶）",
+    "unity_before_vs_after_psnr_db": 35.87,
+    "unity_before_vs_after_ssim": 0.975,
+    "web_mean_luma": 98.25,
+    "unity_before_mean_luma": 104.94,
+    "unity_after_mean_luma": 104.71
+  },
+  "hall3": {
+    "title": "第三厅 · 潮汐器物厅（潮汐星盘）",
+    "unity_before_vs_after_psnr_db": 35.2,
+    "unity_before_vs_after_ssim": 0.9734,
+    "web_mean_luma": 94.22,
+    "unity_before_mean_luma": 102.03,
+    "unity_after_mean_luma": 101.88
+  }
+}

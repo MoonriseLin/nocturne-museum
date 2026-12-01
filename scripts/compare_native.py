@@ -322,20 +322,18 @@ def main():
 
         conclusions = []
         if all(k in groups for k in ('Web 基础版', 'Web 改进前', 'Web 改进后', 'Unity 基础版', 'Unity 改进前', 'Unity 改进后')):
-            w0_gpu, w1_gpu, w2_gpu = med('Web 基础版', 'gpu_ms'), med('Web 改进前', 'gpu_ms'), med('Web 改进后', 'gpu_ms')
-            w0_cpu, w1_cpu, w2_cpu = med('Web 基础版', 'cpu_scope_ms'), med('Web 改进前', 'cpu_scope_ms'), med('Web 改进后', 'cpu_scope_ms')
-            w0_p90, w1_p90, w2_p90 = med('Web 基础版', 'fps_p90'), med('Web 改进前', 'fps_p90'), med('Web 改进后', 'fps_p90')
+            w0_fps, w1_fps, w2_fps = med('Web 基础版', 'fps'), med('Web 改进前', 'fps'), med('Web 改进后', 'fps')
+            w0_gpu, w2_gpu = med('Web 基础版', 'gpu_ms'), med('Web 改进后', 'gpu_ms')
+            w0_cpu, w2_cpu = med('Web 基础版', 'cpu_scope_ms'), med('Web 改进后', 'cpu_scope_ms')
             w1_p95, w2_p95 = med('Web 改进前', 'ft_p95_ms'), med('Web 改进后', 'ft_p95_ms')
-            w1_first, w2_first = med('Web 改进前', 'first_ms'), med('Web 改进后', 'first_ms')
             u0_fps, u1_fps, u2_fps = med('Unity 基础版', 'fps'), med('Unity 改进前', 'fps'), med('Unity 改进后', 'fps')
             u0_gpu, u1_gpu, u2_gpu = med('Unity 基础版', 'gpu_ms'), med('Unity 改进前', 'gpu_ms'), med('Unity 改进后', 'gpu_ms')
-            u1_sw, u2_sw = med('Unity 改进前', 'switch_ms'), med('Unity 改进后', 'switch_ms')
-            w2_fps, u2_p95 = med('Web 改进后', 'fps'), med('Unity 改进后', 'ft_p95_ms')
+            u2_p95 = med('Unity 改进后', 'ft_p95_ms')
             w2_o72, u2_o72 = med('Web 改进后', 'over_72hz_pct'), med('Unity 改进后', 'over_72hz_pct')
             conclusions = [
-                f"1. **原生 Unity 相对 WebXR 的跨平台结构性优势（改进前后均高度显著）**：在完全相同的 Quest 3 原生双目分辨率（`3664×1920`）与对称 OS CPU 预算下，原生 Unity 的平均帧率在改进前领先 WebXR **+{100*(u1_fps-med('Web 改进前','fps'))/med('Web 改进前','fps'):.1f}%**（`{u1_fps:.2f}` vs. `{med('Web 改进前','fps'):.2f} FPS`），改进后仍领先 **+{100*(u2_fps-w2_fps)/w2_fps:.1f}%**（`{u2_fps:.2f}` vs. `{w2_fps:.2f} FPS`，Mann-Whitney U $p_{{\\text{{adj}}}} < 2\\times 10^{{-6}}$，$A = 1.00$ 大效应）；更重要的是慢帧尾部控制——Unity 改进后 FT P95 仅 **`{u2_p95:.2f} ms`**（超 72 Hz 帧预算仅 `{u2_o72:.1f}%`），远优于 Web 改进后的 **`{w2_p95:.2f} ms`**（超 72 Hz 比例 `{w2_o72:.1f}%`），且托管内存仅 `{med('Unity 改进后','heap_scope_mib'):.2f} MiB`（Web JS 堆 `{med('Web 改进后','heap_scope_mib'):.2f} MiB`），直接反映了原生 C++/D3D11 单进程渲染管线相对浏览器多进程 + JS GC + WebGL/ANGLE 翻译层的底层开销差异。",
-                f"2. **WebXR 改进前后的收益与低算力权衡**：相比未优化基础版，Web 改进后将逐帧 CPU 耗时压低 **{100*(w0_cpu-w2_cpu)/w0_cpu:.1f}%**（`{w0_cpu:.2f}` → `{w2_cpu:.2f} ms`）、GPU 耗时压低 **{100*(w0_gpu-w2_gpu)/w0_gpu:.1f}%**（`{w0_gpu:.2f}` → `{w2_gpu:.2f} ms`），稳态 **90th 百分位 FPS** 逐级提升至 **`{w0_p90:.1f}` → `{w1_p90:.1f}` → `{w2_p90:.1f} FPS`**；相比改进前原版，Web 改进后在新增 WebXRIT 交互组件的同时，FT P95 收敛 **{100*(w1_p95-w2_p95)/w1_p95:.1f}%**（`{w1_p95:.2f}` → `{w2_p95:.2f} ms`）、首屏加载提速 **{100*(w1_first-w2_first)/w1_first:.1f}%**（`{w1_first:.0f}` → `{w2_first:.0f} ms`）、合成输入到提交延迟降低 **{100*(med('Web 改进前','input_proxy_ms')-med('Web 改进后','input_proxy_ms'))/med('Web 改进前','input_proxy_ms'):.1f}%**。值得注意的是，在 2.0% CPU 硬上限下，Web 改进前/后因启用了按需懒加载与 Worker 纹理/模型解码，切厅时产生的集中解码尖峰（`{med('Web 改进前','switch_ms'):.0f}` / `{med('Web 改进后','switch_ms'):.0f} ms`）拉低了 24 秒全路线算术平均 FPS，使其略低于预先全量加载的基础版（`{med('Web 基础版','fps'):.2f} FPS`）——这揭示了移动头显低 CPU 预算下“首屏速度 vs. 切厅预热”的真实工程权衡。",
-                f"3. **原生 Unity 改进前后的收益与瓶颈转移**：相比零优化基础版（逐构件独立渲染、无 LOD，`{u0_fps:.2f} FPS`），建筑合批与 LOD 使 Unity 帧率显著跃升至 `{u1_fps:.2f}` / `{u2_fps:.2f} FPS`（$p_{{\\text{{adj}}}} = 1.84\\times 10^{{-5}}$，$A = 0.96$ 大效应）。进一步对比 Unity 改进前与改进后，针对移动头显的管线优化（单级联中精度阴影 + 2× MSAA + 关闭冗余 HDR + 精简非地面碰撞体）将 **GPU 帧耗时持续压低 {100*(u1_gpu-u2_gpu)/u1_gpu:.1f}%**（`{u0_gpu:.3f}` → `{u1_gpu:.3f}` → **`{u2_gpu:.3f} ms`**）、**切厅耗时降低 {100*(u1_sw-u2_sw)/u1_sw:.1f}%**（`{u1_sw:.1f}` → **`{u2_sw:.1f} ms`**）。由于本机搭载 RTX 3070 桌面独显而在 2.0% OS CPU 硬上限下整体处于 CPU 受限态（`CPU ≈ 3.7–4.1 ms > GPU ≈ 2.2–2.7 ms`），该 `-19.7%` GPU 减负在平均 FPS 上被 CPU 调度量子波动掩盖（两版差异无统计学显著性，$p_{{\\text{{adj}}}} = 1$）；在真实 GPU 同样吃紧的移动一体机（如 Quest 3 Adreno 740）上，这部分 GPU 与显存带宽节省将直接转化为更高的稳态帧率与更低发热功耗。",
+                f"1. **跨平台核心对比（改进后：原生 Unity vs. WebXR）**：在 `{args.profile_label}` 条件下，原生 Unity 改进后平均帧率达 **`{u2_fps:.2f} FPS`**，较 Web 改进后（`{w2_fps:.2f} FPS`）变化 **`{100*(u2_fps-w2_fps)/w2_fps:+.1f}%`**；慢帧尾部 FT P95 仅 **`{u2_p95:.2f} ms`**（超 72 Hz 比例 `{u2_o72:.1f}%`），显著优于 Web 改进后的 **`{w2_p95:.2f} ms`**（超 72 Hz 比例 `{w2_o72:.1f}%`），且托管内存仅 `{med('Unity 改进后','heap_scope_mib'):.2f} MiB`（Web JS 堆 `{med('Web 改进后','heap_scope_mib'):.2f} MiB`）。",
+                f"2. **WebXR 改进前后对比**：相对基础版（`{w0_fps:.2f} FPS`），Web 改进后（`{w2_fps:.2f} FPS`，`{100*(w2_fps-w0_fps)/w0_fps:+.1f}%`）逐帧 CPU 由 `{w0_cpu:.2f} ms` 降至 `{w2_cpu:.2f} ms`（`{100*(w2_cpu-w0_cpu)/w0_cpu:+.1f}%`），GPU 由 `{w0_gpu:.2f} ms` 变为 `{w2_gpu:.2f} ms`；相对改进前原版（`{w1_fps:.2f} FPS`，FT P95 `{w1_p95:.2f} ms`），改进后 FT P95 为 `{w2_p95:.2f} ms`。",
+                f"3. **原生 Unity 改进前后对比**：Unity 基础版 / 改进前 / 改进后平均 FPS 依次为 **`{u0_fps:.2f}` → `{u1_fps:.2f}` → `{u2_fps:.2f} FPS`**（改进后相对改进前 `{100*(u2_fps-u1_fps)/u1_fps:+.1f}%`，相对基础版 `{100*(u2_fps-u0_fps)/u0_fps:+.1f}%`），GPU 帧耗时依次压低为 **`{u0_gpu:.3f}` → `{u1_gpu:.3f}` → `{u2_gpu:.3f} ms`**（相对改进前 `{100*(u2_gpu-u1_gpu)/u1_gpu:+.1f}%`）。",
             ]
         conclusions_md = ('\n## 四、核心发现与平台差异分析\n\n' + '\n\n'.join(conclusions) + '\n') if conclusions else ''
 

@@ -98,7 +98,9 @@ public sealed class MuseumTour : MonoBehaviour {
 
         font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","Noto Sans CJK SC","PingFang SC","Arial"},16);
         pulses=new MuseumPulse();study=new NightStudy(eye,BrowsePiece);recording=new MuseumRecording();assets=new MuseumAssets(optMode);Change(0);
-        if(HasArg(args,"-museumBench"))StartCoroutine(AutoBench());
+        var snapDir=GetArg(args,"-museumSnapDir");
+        if(!string.IsNullOrEmpty(snapDir))StartCoroutine(AutoSnap(snapDir,GetArg(args,"-museumSnapPrefix")??"native"));
+        else if(HasArg(args,"-museumBench"))StartCoroutine(AutoBench());
     }
 
     void ConfigureHmdSimulation(){
@@ -154,6 +156,16 @@ public sealed class MuseumTour : MonoBehaviour {
     }
 
     IEnumerator AutoBench(){yield return new WaitForSecondsRealtime(1);BeginRecording();}
+    IEnumerator AutoSnap(string dir,string prefix){
+        Directory.CreateDirectory(dir);
+        for(int h=0;h<3;h++){
+            Change(h);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            SnapTo(Path.Combine(dir,prefix+"-hall"+(h+1)+".png"));
+        }
+        Application.Quit();
+    }
     static void MakeLight(string name,Vector3 from,float power,Color color,bool shadows){
         var go=new GameObject(name);go.transform.position=from;go.transform.rotation=Quaternion.LookRotation(-from);
         var light=go.AddComponent<Light>();light.type=LightType.Directional;light.color=color;light.intensity=power;
@@ -330,12 +342,14 @@ public sealed class MuseumTour : MonoBehaviour {
         while(true){yield return end;if(recording!=null)recording.Present();}
     }
     void OnEnable(){StartCoroutine(EndOfFrame());}
-    void Snap(){
-        var rt=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
+    void Snap(){SnapTo(Path.Combine(Application.persistentDataPath,"native-hall"+(hall+1)+".png"));}
+    void SnapTo(string file){
+        int aa=Mathf.Max(1,QualitySettings.antiAliasing);
+        var rt=RenderTexture.GetTemporary(960,540,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,aa);
         var oldTarget=eye.targetTexture;var oldActive=RenderTexture.active;float oldAspect=eye.aspect;bool oldEnabled=eye.enabled;
         eye.enabled=true;eye.targetTexture=rt;eye.aspect=960f/540;eye.Render();RenderTexture.active=rt;
         var tex=new Texture2D(960,540,TextureFormat.RGB24,false);tex.ReadPixels(new Rect(0,0,960,540),0,0);tex.Apply();
-        var file=Path.Combine(Application.persistentDataPath,"native-hall"+(hall+1)+".png");File.WriteAllBytes(file,tex.EncodeToPNG());
+        File.WriteAllBytes(file,tex.EncodeToPNG());
         eye.targetTexture=oldTarget;eye.aspect=oldAspect;eye.enabled=oldEnabled;RenderTexture.active=oldActive;RenderTexture.ReleaseTemporary(rt);Destroy(tex);status=file;
     }
     void OnGUI(){if(assets==null||recording.running)return;

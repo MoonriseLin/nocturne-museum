@@ -35,6 +35,7 @@ function notice(text,ms=1500){clearTimeout(noticeTimer);$('message').textContent
 function fail(err){console.error(err);app.errors.push(String(err));notice('加载失败 · '+err.message,0);}
 
 async function start(){
+  app.appStart=performance.now();
   const boundsURL='./assets/via-bounds.json';
   const readBounds=fetch(window.museumFile?.(boundsURL)??boundsURL).then(response=>{
     if(!response.ok)throw Error('无法读取 VIA 包围盒');
@@ -62,7 +63,7 @@ async function start(){
   app.textureEvents=store.events;
 
   let yaw=0,pitch=0,hall=-1,destination=-1,loaded=null,ticket=0,held=null,selected=0,spoken=false;
-  let prev=0,fpsTime=0,fpsFrames=0,run=null,interactRun=null,finishing=false,lastPulse=-1,pendingInputs=[];
+  let prev=0,fpsTime=0,fpsFrames=0,run=null,interactRun=null,inputLatRun=null,finishing=false,lastPulse=-1,pendingInputs=[];
   const keys=new Set(),v=new T.Vector3(),ray=new T.Raycaster(),pointer=new T.Vector2(),forward=new T.Vector3(),tmpPos=new T.Vector3();
   let acoustics=null;
   const events=app.switches;
@@ -723,6 +724,17 @@ async function start(){
   });
   app.change=change;
 
+  // Unified cross-platform software input-response latency benchmark (mirrors Unity -museumInputBench 1:1)
+  app.beginInputLatency=async(trials=20,intervalMs=350)=>{
+    if(run||interactRun||inputLatRun||finishing)throw Error('采样进行中');
+    exitWalk();endTour();await setRingMode(false,true);release(true);
+    await change(0);await loaded.complete;
+    view(); // exact Hall 0 entrance vantage (1.75, 2.15, 4.72) facing Celestial Orrery
+    cam.updateWorldMatrix(true,false);
+    const t0=performance.now()+250;
+    inputLatRun={trials,intervalMs,t0,nextIdx:0,samples:[],pending:null,rows:[],resolve:null};
+    return new Promise(resolve=>{inputLatRun.resolve=resolve;});
+  };
   // Original 24s three-hall fixed tour benchmark (kept 100% backward compatible)
   app.begin=async(duration=24)=>{
     if(run||interactRun||finishing)throw Error('采样进行中');
@@ -876,6 +888,30 @@ async function start(){
       const pulse=Math.floor(logical*2);if(pulse!==lastPulse){lastPulse=pulse;$('inspect').click();}
     }else if(interactRun){
       stepInteractionBench(start,dt);
+    }else if(inputLatRun){
+      const ir=inputLatRun;
+      if(ir.nextIdx<ir.trials&&start>=ir.t0+ir.nextIdx*ir.intervalMs){
+        const scheduled=ir.t0+ir.nextIdx*ir.intervalMs;
+        const handlerStart=performance.now();
+        let hitOk=false;
+        if(held){
+          hitOk=true;release(true);
+        }else{
+          cam.updateWorldMatrix(true,false);
+          const orrery=loaded.exhibits[0];
+          orrery.holder.updateWorldMatrix(true,true);
+          const core=orrery.base.anchors[1];
+          const tw=new T.Vector3(core.x,core.y,core.z).applyMatrix4(orrery.holder.matrixWorld);
+          tw.project(cam);
+          pointer.set(tw.x,tw.y);
+          ray.setFromCamera(pointer,cam);
+          const res=classifyHit();
+          if(res&&res.index===0){hitOk=true;togglePick(0,cam);}
+        }
+        const rayMs=performance.now()-handlerStart;
+        ir.pending={index:ir.nextIdx,hit:hitOk,heldAfter:!!held,raycast_ms:rayMs,handlerStart,scheduled};
+        ir.nextIdx++;
+      }
     }else if(guideTour){
       if(!guideTour.paused)guideTour.time+=Math.min(dt,100)/1000;
       if(guideTour.time>=24){endTour();showLabel(true);feature(selected);}
@@ -930,12 +966,20 @@ async function start(){
     gpu.begin(row);renderScene();gpu.end();
     const end=performance.now();row.cpu=end-start;row.draws=renderer.info.render.calls;row.tris=renderer.info.render.triangles;
     if(pendingInputs.length){row.inputs=pendingInputs.map(t=>end-t);pendingInputs=[];}
+    if(inputLatRun&&inputLatRun.pending){
+      const p=inputLatRun.pending;
+      inputLatRun.samples.push({
+        index:p.index,hit:p.hit,heldAfter:p.heldAfter,raycast_ms:p.raycast_ms,
+        handler_to_submit_ms:end-p.handlerStart,event_to_submit_ms:end-p.scheduled
+      });
+      inputLatRun.pending=null;
+    }
     row.heap=performance.memory?.usedJSHeapSize??null;
     if(pendingVisit){
       submitVisit(pendingVisit,loaded,end);
       if(pendingVisit.hall_complete_ms!==null)pendingVisit=null;
     }
-    if(loaded.exhibits[0].loReady&&!app.ready){app.ready=true;app.first??=end;$('walk').disabled=false;}
+    if(loaded.exhibits[0].loReady&&!app.ready){app.ready=true;app.first??=end;app.sceneFirst??=(end-app.appStart);$('walk').disabled=false;}
     if(pendingPresent){
       const p=pendingPresent;
       if(app.ready)p.interactive_ms??=end-p.request;
@@ -943,11 +987,26 @@ async function start(){
     }
     if(run&&dt>0)run.rows.push(row);
     if(interactRun&&dt>0)interactRun.rows.push(row);
+    if(inputLatRun&&dt>0)inputLatRun.rows.push(row);
     app.monitor?.(row);
 
+    if(inputLatRun&&inputLatRun.samples.length>=inputLatRun.trials){
+      const done=inputLatRun;inputLatRun=null;finishing=true;release(true);
+      setTimeout(()=>{
+        gpu.poll();
+        const value={
+          mode:'input_latency',environment:app.environment,flags:cfg,
+          first_ms:app.first,scene_first_ms:app.sceneFirst,
+          width:canvas.width,height:canvas.height,frames:done.rows,
+          summary:summarize(done.rows),input_samples:done.samples
+        };
+        app.last=value;finishing=false;done.resolve(value);
+      },250);
+    }
     if(run&&(end-run.start)/1000>=run.duration){
       const done=run;run=null;finishing=true;release(true);setTimeout(()=>{
-        const value={mode:'tour',environment:app.environment,flags:cfg,first_ms:app.first,switches:events.slice(done.eventStart),textureEvents:store.events,
+        gpu.poll();
+        const value={mode:'tour',environment:app.environment,flags:cfg,first_ms:app.first,scene_first_ms:app.sceneFirst,switches:events.slice(done.eventStart),textureEvents:store.events,
           width:canvas.width,height:canvas.height,frames:done.rows,summary:summarize(done.rows)};
         app.last=value;finishing=false;done.resolve(value);
       },300);

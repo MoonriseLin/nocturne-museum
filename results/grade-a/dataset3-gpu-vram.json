@@ -1,0 +1,221 @@
+[
+  {
+    "group": "Web 基础版 (PNG RGBA8)",
+    "engine": "web",
+    "resolution": "3664x1920 Stereo",
+    "hall1_dedicated_mib": 405.93,
+    "hall2_dedicated_mib": 439.16,
+    "hall3_dedicated_mib": 508.77,
+    "peak_dedicated_mib": 508.77,
+    "peak_shared_mib": 31.7,
+    "hall3_shared_mib": 31.7,
+    "js_heap_mib": 41.31,
+    "raw": {
+      "hall1_t5s": {
+        "dedicated_mib": 405.93,
+        "shared_mib": 14.9,
+        "matched_pids": [
+          23564,
+          7260
+        ]
+      },
+      "hall2_t13s": {
+        "dedicated_mib": 439.16,
+        "shared_mib": 30.98,
+        "matched_pids": [
+          23564,
+          7260
+        ]
+      },
+      "hall3_t21s": {
+        "dedicated_mib": 508.77,
+        "shared_mib": 31.7,
+        "matched_pids": [
+          23564,
+          7260
+        ]
+      }
+    }
+  },
+  {
+    "group": "Web 改进后 (KTX2 BC7)",
+    "engine": "web",
+    "resolution": "3664x1920 Stereo",
+    "hall1_dedicated_mib": 467.37,
+    "hall2_dedicated_mib": 488.68,
+    "hall3_dedicated_mib": 480.81,
+    "peak_dedicated_mib": 488.68,
+    "peak_shared_mib": 32.76,
+    "hall3_shared_mib": 32.76,
+    "js_heap_mib": 40.82,
+    "raw": {
+      "hall1_t5s": {
+        "dedicated_mib": 467.37,
+        "shared_mib": 28.41,
+        "matched_pids": [
+          22368,
+          3116
+        ]
+      },
+      "hall2_t13s": {
+        "dedicated_mib": 488.68,
+        "shared_mib": 30.36,
+        "matched_pids": [
+          22368,
+          3116
+        ]
+      },
+      "hall3_t21s": {
+        "dedicated_mib": 480.81,
+        "shared_mib": 32.76,
+        "matched_pids": [
+          22368,
+          3116
+        ]
+      }
+    }
+  },
+  {
+    "group": "Web 改进后-关KTX2 (PNG)",
+    "engine": "web",
+    "resolution": "3664x1920 Stereo",
+    "hall1_dedicated_mib": 476.44,
+    "hall2_dedicated_mib": 502.95,
+    "hall3_dedicated_mib": 500.46,
+    "peak_dedicated_mib": 502.95,
+    "peak_shared_mib": 49.37,
+    "hall3_shared_mib": 32.98,
+    "js_heap_mib": 31.14,
+    "raw": {
+      "hall1_t5s": {
+        "dedicated_mib": 476.44,
+        "shared_mib": 49.37,
+        "matched_pids": [
+          33868,
+          34632
+        ]
+      },
+      "hall2_t13s": {
+        "dedicated_mib": 502.95,
+        "shared_mib": 29.96,
+        "matched_pids": [
+          33868,
+          34632
+        ]
+      },
+      "hall3_t21s": {
+        "dedicated_mib": 500.46,
+        "shared_mib": 32.98,
+        "matched_pids": [
+          33868,
+          34632
+        ]
+      }
+    }
+  },
+  {
+    "group": "Unity 基础版 (-museumUnopt, 4xMSAA)",
+    "engine": "unity",
+    "resolution": "3664x1920 Stereo",
+    "hall1_dedicated_mib": 745.77,
+    "hall2_dedicated_mib": 749.97,
+    "hall3_dedicated_mib": 753.29,
+    "peak_dedicated_mib": 753.29,
+    "peak_shared_mib": 8.21,
+    "hall3_shared_mib": 7.18,
+    "managed_heap_mib": 2.71,
+    "raw": {
+      "hall1_t5s": {
+        "dedicated_mib": 745.77,
+        "shared_mib": 8.21,
+        "matched_pids": [
+          10424
+        ]
+      },
+      "hall2_t13s": {
+        "dedicated_mib": 749.97,
+        "shared_mib": 7.18,
+        "matched_pids": [
+          10424
+        ]
+      },
+      "hall3_t21s": {
+        "dedicated_mib": 753.29,
+        "shared_mib": 7.18,
+        "matched_pids": [
+          10424
+        ]
+      }
+    }
+  },
+  {
+    "group": "Unity 改进前 (默认, 4xMSAA)",
+    "engine": "unity",
+    "resolution": "3664x1920 Stereo",
+    "hall1_dedicated_mib": 744.7,
+    "hall2_dedicated_mib": 748.98,
+    "hall3_dedicated_mib": 752.21,
+    "peak_dedicated_mib": 752.21,
+    "peak_shared_mib": 6.61,
+    "hall3_shared_mib": 6.61,
+    "managed_heap_mib": 2.58,
+    "raw": {
+      "hall1_t5s": {
+        "dedicated_mib": 744.7,
+        "shared_mib": 5.73,
+        "matched_pids": [
+          32076
+        ]
+      },
+      "hall2_t13s": {
+        "dedicated_mib": 748.98,
+        "shared_mib": 5.73,
+        "matched_pids": [
+          32076
+        ]
+      },
+      "hall3_t21s": {
+        "dedicated_mib": 752.21,
+        "shared_mib": 6.61,
+        "matched_pids": [
+          32076
+        ]
+      }
+    }
+  },
+  {
+    "group": "Unity 改进后 (-museumOpt, 2xMSAA)",
+    "engine": "unity",
+    "resolution": "3664x1920 Stereo",
+    "hall1_dedicated_mib": 302.21,
+    "hall2_dedicated_mib": 305.45,
+    "hall3_dedicated_mib": 308.29,
+    "peak_dedicated_mib": 308.29,
+    "peak_shared_mib": 6.93,
+    "hall3_shared_mib": 6.18,
+    "managed_heap_mib": 2.8,
+    "raw": {
+      "hall1_t5s": {
+        "dedicated_mib": 302.21,
+        "shared_mib": 6.93,
+        "matched_pids": [
+          32204
+        ]
+      },
+      "hall2_t13s": {
+        "dedicated_mib": 305.45,
+        "shared_mib": 5.56,
+        "matched_pids": [
+          32204
+        ]
+      },
+      "hall3_t21s": {
+        "dedicated_mib": 308.29,
+        "shared_mib": 6.18,
+        "matched_pids": [
+          32204
+        ]
+      }
+    }
+  }
+]

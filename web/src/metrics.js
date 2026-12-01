@@ -70,6 +70,8 @@ export function summarize(frames) {
     cpu_p95_ms: percentile([...cpuList].sort((a, b) => a - b), 0.95),
     gpu_ms: mean(gpuList),
     gpu_p95_ms: percentile([...gpuList].sort((a, b) => a - b), 0.95),
+    gpu_valid_frames: gpuList.length,
+    gpu_valid_rate_pct: frames.length ? 100 * gpuList.length / frames.length : 0,
     draws: mean(frames.map(f => f.draws)),
     triangles: mean(frames.map(f => f.tris)),
     heap_end: frames.at(-1)?.heap ?? null,
@@ -89,6 +91,14 @@ export class GpuTimer {
     const q=gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,q);this.active=q;this.pending.push([q,row]);
   }
   end(){if(this.active){this.gl.endQuery(this.ext.TIME_ELAPSED_EXT);this.active=null;}}
+  poll(){
+    const gl=this.gl, ext=this.ext;
+    if(!ext||!this.pending.length) return;
+    if(gl.getParameter(ext.GPU_DISJOINT_EXT)){for(const [q] of this.pending) gl.deleteQuery(q);this.pending.length=0;return;}
+    while(this.pending.length && gl.getQueryParameter(this.pending[0][0],gl.QUERY_RESULT_AVAILABLE)){
+      const [q,source]=this.pending.shift();source.gpu=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;gl.deleteQuery(q);
+    }
+  }
 }
 export function route(t) {
   const phase=Math.floor(t/8)%3, a=t%8;

@@ -1,0 +1,134 @@
+[
+  {
+    "regime": "unthrottled",
+    "group": "Web 基础版",
+    "n": 60,
+    "hit_rate_pct": 100.0,
+    "raycast_med_ms": 1.65,
+    "handler_to_submit_med_ms": 4.65,
+    "handler_to_submit_p95_ms": 9.69,
+    "handler_to_submit_mean_ms": 6.267,
+    "event_to_submit_med_ms": 6.0,
+    "event_to_submit_p95_ms": 11.425
+  },
+  {
+    "regime": "unthrottled",
+    "group": "Web 改进后",
+    "n": 60,
+    "hit_rate_pct": 100.0,
+    "raycast_med_ms": 2.9,
+    "handler_to_submit_med_ms": 6.35,
+    "handler_to_submit_p95_ms": 20.47,
+    "handler_to_submit_mean_ms": 15.285,
+    "event_to_submit_med_ms": 10.55,
+    "event_to_submit_p95_ms": 95.625
+  },
+  {
+    "regime": "unthrottled",
+    "group": "Unity 改进前",
+    "n": 60,
+    "hit_rate_pct": 100.0,
+    "raycast_med_ms": 0.024,
+    "handler_to_submit_med_ms": 0.362,
+    "handler_to_submit_p95_ms": 0.53,
+    "handler_to_submit_mean_ms": 0.479,
+    "event_to_submit_med_ms": 1.595,
+    "event_to_submit_p95_ms": 2.85
+  },
+  {
+    "regime": "unthrottled",
+    "group": "Unity 改进后",
+    "n": 60,
+    "hit_rate_pct": 100.0,
+    "raycast_med_ms": 0.024,
+    "handler_to_submit_med_ms": 0.38,
+    "handler_to_submit_p95_ms": 1.021,
+    "handler_to_submit_mean_ms": 0.47,
+    "event_to_submit_med_ms": 1.32,
+    "event_to_submit_p95_ms": 2.575
+  },
+  {
+    "regime": "unthrottled",
+    "stat_test": "Unity 改进后 vs. Web 改进后",
+    "handler_to_submit_mw": {
+      "u": 3466.0,
+      "p_raw": 2.2641226168720526e-18,
+      "r_rb": 0.9255555555555555,
+      "vda": 0.9627777777777777,
+      "effect": "Large"
+    },
+    "event_to_submit_mw": {
+      "u": 3306.0,
+      "p_raw": 2.747567526748073e-15,
+      "r_rb": 0.8366666666666667,
+      "vda": 0.9183333333333333,
+      "effect": "Large"
+    }
+  },
+  {
+    "regime": "mobile_cpu2pct",
+    "group": "Web 基础版",
+    "n": 60,
+    "hit_rate_pct": 100.0,
+    "raycast_med_ms": 2.0,
+    "handler_to_submit_med_ms": 9.15,
+    "handler_to_submit_p95_ms": 96.175,
+    "handler_to_submit_mean_ms": 27.732,
+    "event_to_submit_med_ms": 140.6,
+    "event_to_submit_p95_ms": 405.57
+  },
+  {
+    "regime": "mobile_cpu2pct",
+    "group": "Web 改进后",
+    "n": 60,
+    "hit_rate_pct": 100.0,
+    "raycast_med_ms": 3.1,
+    "handler_to_submit_med_ms": 6.25,
+    "handler_to_submit_p95_ms": 71.985,
+    "handler_to_submit_mean_ms": 21.583,
+    "event_to_submit_med_ms": 129.85,
+    "event_to_submit_p95_ms": 394.94
+  },
+  {
+    "regime": "mobile_cpu2pct",
+    "group": "Unity 改进前",
+    "n": 60,
+    "hit_rate_pct": 100.0,
+    "raycast_med_ms": 0.025,
+    "handler_to_submit_med_ms": 0.36,
+    "handler_to_submit_p95_ms": 2.615,
+    "handler_to_submit_mean_ms": 0.856,
+    "event_to_submit_med_ms": 2.502,
+    "event_to_submit_p95_ms": 178.282
+  },
+  {
+    "regime": "mobile_cpu2pct",
+    "group": "Unity 改进后",
+    "n": 60,
+    "hit_rate_pct": 100.0,
+    "raycast_med_ms": 0.025,
+    "handler_to_submit_med_ms": 0.621,
+    "handler_to_submit_p95_ms": 10.719,
+    "handler_to_submit_mean_ms": 8.457,
+    "event_to_submit_med_ms": 3.083,
+    "event_to_submit_p95_ms": 228.927
+  },
+  {
+    "regime": "mobile_cpu2pct",
+    "stat_test": "Unity 改进后 vs. Web 改进后",
+    "handler_to_submit_mw": {
+      "u": 3074.0,
+      "p_raw": 2.3211665130851412e-11,
+      "r_rb": 0.7077777777777778,
+      "vda": 0.8538888888888889,
+      "effect": "Large"
+    },
+    "event_to_submit_mw": {
+      "u": 2781.0,
+      "p_raw": 2.6568808314829225e-07,
+      "r_rb": 0.5449999999999999,
+      "vda": 0.7725,
+      "effect": "Large"
+    }
+  }
+]

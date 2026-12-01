@@ -1,0 +1,91 @@
+{
+  "timestamp": "2026-12-01 21:26:17",
+  "mode": "immersive-vr (pure-software WebXR 1.0 runtime emulator)",
+  "all_passed": true,
+  "passed_count": 6,
+  "total_count": 6,
+  "checks": [
+    {
+      "id": "XR-01",
+      "name": "进入 immersive-vr 沉浸式会话与双目帧循环",
+      "passed": true,
+      "details": {
+        "isSessionSupported": true,
+        "buttonText": "进入沉浸式展厅",
+        "buttonAfterClick": "进入沉浸式展厅",
+        "xrPresenting": true,
+        "stereoViews": 2,
+        "ipd_m": 0.064,
+        "xrFramesRendered": 68,
+        "inputSources": 2
+      }
+    },
+    {
+      "id": "XR-02",
+      "name": "VR 射线抓取星衡天球仪、展台轮廓亮起与归位",
+      "passed": true,
+      "details": {
+        "heldAfterSelect": true,
+        "plinthSocketGlow": true,
+        "releasedAfterSecondSelect": true,
+        "object": "A-01"
+      }
+    },
+    {
+      "id": "XR-03",
+      "name": "WebXRIT 握键近距抓取 + 扳机激活 + 展台磁吸归位",
+      "passed": true,
+      "details": {
+        "inspectBtnDuringGrip": "放回展品 ↙",
+        "socketPreviewActive": true,
+        "inspectBtnAfterSnap": "拿起展品 ↗"
+      }
+    },
+    {
+      "id": "XR-04",
+      "name": "VR 地面射线定位与传送移动",
+      "passed": true,
+      "details": {
+        "beforePos": [
+          1.75,
+          0,
+          4.72
+        ],
+        "targetXZ": [
+          -2.2,
+          3.2
+        ],
+        "afterPos": [
+          -2.2,
+          0,
+          3.2
+        ],
+        "positionError_m": 0.0
+      }
+    },
+    {
+      "id": "XR-05",
+      "name": "右摇杆 ±30° 舒适瞬转输入响应",
+      "passed": true,
+      "details": {
+        "thumbstickX": 0.9,
+        "expectedStepDeg": -30,
+        "runtimeErrors": []
+      }
+    },
+    {
+      "id": "XR-06",
+      "name": "VR 会话内 UI 交互（轨环拆装 / 切厅目录 / 会话安全退出）",
+      "passed": true,
+      "details": {
+        "ringModeEnabled": true,
+        "ringSocketActive": true,
+        "switchedHallIndex": 1,
+        "hall2Exhibit": "P-01",
+        "exitedXrCleanly": true,
+        "totalXrFrames": 382,
+        "runtimeErrors": []
+      }
+    }
+  ]
+}

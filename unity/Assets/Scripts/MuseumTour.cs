@@ -97,9 +97,10 @@ public sealed class MuseumTour : MonoBehaviour {
         ConfigureHmdSimulation();
 
         font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","Noto Sans CJK SC","PingFang SC","Arial"},16);
-        pulses=new MuseumPulse();study=new NightStudy(eye,BrowsePiece);recording=new MuseumRecording();assets=new MuseumAssets(optMode);Change(0);
+        pulses=new MuseumPulse();study=new NightStudy(eye,BrowsePiece);recording=new MuseumRecording();recording.MarkAppStart();assets=new MuseumAssets(optMode);Change(0);
         var snapDir=GetArg(args,"-museumSnapDir");
         if(!string.IsNullOrEmpty(snapDir))StartCoroutine(AutoSnap(snapDir,GetArg(args,"-museumSnapPrefix")??"native"));
+        else if(HasArg(args,"-museumInputBench"))StartCoroutine(AutoInputBench());
         else if(HasArg(args,"-museumBench"))StartCoroutine(AutoBench());
     }
 
@@ -155,7 +156,43 @@ public sealed class MuseumTour : MonoBehaviour {
         return cam;
     }
 
+    bool inputBenchMode;
     IEnumerator AutoBench(){yield return new WaitForSecondsRealtime(1);BeginRecording();}
+    IEnumerator AutoInputBench(){
+        inputBenchMode=true;
+        yield return new WaitForSecondsRealtime(1);
+        SetFreeLook(false);guided=false;menu=false;showInfo=false;Change(0);
+        if(optMode>=2)useGUILayout=false;
+        // Stand at Hall 0 entrance facing Celestial Orrery (exact same vantage as Web)
+        eye.transform.position=new Vector3(1.75f,2.15f,-4.72f);heading=.354f;pitch=-.055f;PointCamera();
+        int rw=hmdWidth>0?hmdWidth:Screen.width, rh=hmdHeight>0?hmdHeight:Screen.height;
+        int trials=20;
+        double intervalSec=0.35;
+        recording.Begin(rw,rh,stereoMode,unthrottledMode,targetHz,trials*intervalSec+1.0);
+        double t0=Time.realtimeSinceStartupAsDouble+0.25;
+        for(int k=0;k<trials;k++){
+            double scheduled=t0+k*intervalSec;
+            while(Time.realtimeSinceStartupAsDouble<scheduled)yield return null;
+            double handlerStart=Time.realtimeSinceStartupAsDouble;
+            // Real Physics.Raycast aiming at Celestial Orrery center from camera eye
+            Vector3 targetWorld=featured.transform.position+new Vector3(0f,0.65f,0f);
+            Ray r=new Ray(eye.transform.position,(targetWorld-eye.transform.position).normalized);
+            bool hitOk=false;
+            if(held!=null){
+                hitOk=true;
+                Release();
+            }else if(Physics.Raycast(r,out RaycastHit h,70f)){
+                var piece=h.collider.GetComponent<MuseumExhibit>();
+                if(piece!=null){hitOk=true;Pick(piece);}
+            }
+            double rayMs=1000.0*(Time.realtimeSinceStartupAsDouble-handlerStart);
+            recording.RecordInputSample(k,hitOk,held!=null,rayMs,handlerStart,scheduled);
+        }
+        yield return new WaitForEndOfFrame();
+        yield return null;
+        Release();status=recording.Finish(benchOutPath);useGUILayout=true;
+        Application.Quit();
+    }
     IEnumerator AutoSnap(string dir,string prefix){
         Directory.CreateDirectory(dir);
         for(int h=0;h<3;h++){
@@ -302,7 +339,7 @@ public sealed class MuseumTour : MonoBehaviour {
                 eye.transform.position=new Vector3(r*Mathf.Sin(a),2.15f,-r*Mathf.Cos(a));heading=a;pitch=-.065f+.023f*Mathf.Sin(u*.6f);PointCamera();}
             return;
         }
-        if(recording.running){RunRoute();return;}
+        if(recording.running&&!inputBenchMode){RunRoute();return;}
         if(Input.GetKeyDown(KeyCode.F9)){BeginRecording();return;}
         if(Input.GetKeyDown(KeyCode.F8))Snap();
         if(freeLook&&Cursor.lockState!=CursorLockMode.Locked)SetFreeLook(false);

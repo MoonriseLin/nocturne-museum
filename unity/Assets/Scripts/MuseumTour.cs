@@ -17,7 +17,7 @@ public sealed class MuseumTour : MonoBehaviour {
     Camera eye,leftEye,rightEye,presentCam;
     RenderTexture hmdTarget;
     bool stereoMode,unthrottledMode;
-    int hmdWidth,hmdHeight,targetHz=-1;
+    int hmdWidth,hmdHeight,targetHz=-1,optMode=1;
     double benchDuration=24.0;
     string benchOutPath;
 
@@ -50,6 +50,9 @@ public sealed class MuseumTour : MonoBehaviour {
         var args=Environment.GetCommandLineArgs();
         stereoMode=HasArg(args,"-museumStereo");
         unthrottledMode=HasArg(args,"-museumUnthrottled");
+        if(HasArg(args,"-museumUnopt"))optMode=0;
+        else if(HasArg(args,"-museumOpt"))optMode=2;
+        else optMode=1;
         benchOutPath=GetArg(args,"-museumOut");
         var durArg=GetArg(args,"-museumDuration");
         if(!string.IsNullOrEmpty(durArg)&&double.TryParse(durArg,out double parsedDur)&&parsedDur>0)benchDuration=parsedDur;
@@ -73,7 +76,13 @@ public sealed class MuseumTour : MonoBehaviour {
         spotlight.transform.LookAt(new Vector3(0,1.1f,0));var spot=spotlight.AddComponent<Light>();
         spot.type=LightType.Spot;spot.spotAngle=49;spot.range=16;spot.intensity=4.1f;spot.color=new Color(1,.9f,.75f);
 
-        QualitySettings.antiAliasing=4;QualitySettings.shadows=ShadowQuality.All;
+        if(optMode>=2){
+            QualitySettings.antiAliasing=2;QualitySettings.shadows=ShadowQuality.All;
+            QualitySettings.shadowCascades=0;QualitySettings.shadowResolution=ShadowResolution.Medium;
+            QualitySettings.shadowDistance=24f;
+        }else{
+            QualitySettings.antiAliasing=4;QualitySettings.shadows=ShadowQuality.All;
+        }
         if(unthrottledMode){
             QualitySettings.vSyncCount=0;
             Application.targetFrameRate=targetHz>0?targetHz:-1;
@@ -88,7 +97,7 @@ public sealed class MuseumTour : MonoBehaviour {
         ConfigureHmdSimulation();
 
         font=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","Noto Sans CJK SC","PingFang SC","Arial"},16);
-        pulses=new MuseumPulse();study=new NightStudy(eye,BrowsePiece);recording=new MuseumRecording();assets=new MuseumAssets();Change(0);
+        pulses=new MuseumPulse();study=new NightStudy(eye,BrowsePiece);recording=new MuseumRecording();assets=new MuseumAssets(optMode);Change(0);
         if(HasArg(args,"-museumBench"))StartCoroutine(AutoBench());
     }
 
@@ -140,6 +149,7 @@ public sealed class MuseumTour : MonoBehaviour {
         cam.backgroundColor=eye.backgroundColor;
         cam.rect=viewportRect;
         cam.depth=depth;
+        if(optMode>=2){cam.allowHDR=false;cam.allowDynamicResolution=false;}
         return cam;
     }
 
@@ -295,6 +305,7 @@ public sealed class MuseumTour : MonoBehaviour {
     int lastPulse;
     void BeginRecording(){
         SetFreeLook(false);guided=false;menu=false;showInfo=false;Change(0);lastPulse=-1;
+        if(optMode>=2)useGUILayout=false;
         int rw=hmdWidth>0?hmdWidth:Screen.width, rh=hmdHeight>0?hmdHeight:Screen.height;
         recording.Begin(rw,rh,stereoMode,unthrottledMode,targetHz,benchDuration);
     }
@@ -307,7 +318,7 @@ public sealed class MuseumTour : MonoBehaviour {
         heading=.15f*Mathf.Sin(a*.85f);pitch=-.055f;PointCamera();
         int pulse=(int)(logical*2);if(pulse!=lastPulse){lastPulse=pulse;recording.InputNow();Pick(featured);}
         if(recording.elapsed>=benchDuration){
-            Release();status=recording.Finish(benchOutPath);
+            Release();status=recording.Finish(benchOutPath);useGUILayout=true;
             if(HasArg(Environment.GetCommandLineArgs(),"-museumBench"))Application.Quit();
         }
     }

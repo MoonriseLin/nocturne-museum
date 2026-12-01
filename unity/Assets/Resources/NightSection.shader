@@ -14,11 +14,11 @@ SubShader {
   #pragma target 3.0
   #pragma surface surf Standard vertex:vert addshadow
   sampler2D _MainTex; fixed4 _Color; half _Metallic, _Glossiness; float _Slice, _Cut;
-  struct Input { float2 uv_MainTex; float objectX; };
+  struct Input { float2 uv_MainTex; float objectX; float4 color : COLOR; };
   void vert(inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.objectX = v.vertex.x; }
   void surf(Input IN, inout SurfaceOutputStandard o) {
     if (_Cut > .5) clip(IN.objectX + _Slice);
-    o.Albedo = tex2D(_MainTex, IN.uv_MainTex).rgb * _Color.rgb;
+    o.Albedo = tex2D(_MainTex, IN.uv_MainTex).rgb * _Color.rgb * IN.color.rgb;
     o.Metallic = _Metallic; o.Smoothness = _Glossiness; o.Alpha = 1;
   }
   ENDCG
